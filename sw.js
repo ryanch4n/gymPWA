@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gym-v17';
+const CACHE_NAME = 'gym-v18';
 const APP_SHELL = ['./', './index.html', './manifest.json'];
 const VENDOR = [
   'https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js',
