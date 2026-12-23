@@ -1,0 +1,404 @@
+// The workout screen (live, or editing a saved one), its finish page, and the review of a saved workout.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { EFFORT_LABELS, REST_PRESETS, getCategoryName, getExercise, formatWeekdayDate, formatDate, todayStr } from '../data.js';
+import { isLoggedSet, hasLoggedExerciseData, getValidSets } from '../stats.js';
+import { getLiveProgress, getProgress, getWorkoutReview, countVerdicts, nextWeight, previousWeight, formatWeight, describeSets } from '../progress.js';
+import {
+  logSet, clearSet, addSet, removeSet, setNote, addExercise, removeExercise, swapExercise, moveExercise, loggedCount, isItemDone,
+  getTemplateChange, getWorkoutMinutes
+} from '../workout.js';
+import { useApp, Page, Sheet, Icon, IconButton, Segmented, Stepper, Switch, Verdict, Empty, useTick, formatClock, count } from './core.jsx';
+import { SetBars, weightLabel } from './charts.jsx';
+import { unlockSound } from './timer.js';
+
+const libraryLift = (data, item) => getExercise(data, item.id) || { id: item.id, name: item.name, sessions: [] };
+
+// ---------- One set ----------
+
+function SetEditor({ set, index, goalSet, lastSet, progress, onLog, onClear, onRemove }) {
+  const logged = isLoggedSet(set);
+  const [weight, setWeight] = useState(set.weight);
+  const [reps, setReps] = useState(logged ? set.reps
+    : goalSet && goalSet.weight === set.weight ? goalSet.reps
+    : lastSet ? lastSet.reps : progress.rule.restart);
+  const [effort, setEffort] = useState(set.effort || 0);
+  const step = dir => setWeight(w => (dir > 0 ? nextWeight(progress.ladder, w) : previousWeight(progress.ladder, w)));
+  return (
+    <div className="editor">
+      <div className="title">
+        <span className="strong">Set {index + 1}</span>
+        {logged ? <button className="link small" onClick={onClear}>Clear set</button> : <button className="link small" onClick={onRemove}>Remove set</button>}
+      </div>
+      <div className="steppers">
+        <Stepper label={weight > 0 ? 'Weight, lb' : 'Bodyweight'} value={weight} onChange={setWeight} onStep={step} decimal format={formatWeight} />
+        <Stepper label="Reps" value={reps} onChange={setReps} onStep={dir => setReps(r => Math.max(0, r + dir))} />
+      </div>
+      <Segmented className="effort" label="Effort" value={effort} onChange={setEffort} options={EFFORT_LABELS.map((label, value) => ({ label, value }))} />
+      <button className="btn primary block" disabled={!(reps > 0)} onClick={() => onLog({ weight, reps, effort })}>
+        <Icon name="check" size={20} /> {logged ? `Update set ${index + 1}` : `Log set ${index + 1}`}
+      </button>
+    </div>
+  );
+}
+
+function Delta({ move }) {
+  if (!move) return null;
+  const text = move.weight ? `${move.weight > 0 ? '+' : '−'}${formatWeight(Math.abs(move.weight))} lb`
+    : move.reps ? `${move.reps > 0 ? '+' : '−'}${Math.abs(move.reps)}` : 'same';
+  const tone = move.change > 1e-6 ? (move.weight > 0 ? 'level' : 'up') : move.change < -1e-6 ? 'down' : 'same';
+  return <span className={`t-${tone}`}>{text}</span>;
+}
+
+// ---------- One exercise ----------
+
+function LiftCard({ item, index, open, live, progress, editing, onEditSet, onToggle, onLog, onClearSet, onRemoveSet, onAddSet, onNote, onMenu, onHistory, onNext }) {
+  const [noteOpen, setNoteOpen] = useState(!!item.note);
+  const done = isItemDone(item);
+  const logged = loggedCount(item);
+  const { goal, reference, rule, ladder } = progress;
+  const point = progress.live;
+  const active = editing != null ? editing : item.sets.findIndex(s => !isLoggedSet(s));
+  const bars = <SetBars sets={item.sets} last={reference} rule={rule} ladder={ladder} />;
+
+  const status = done ? <Verdict point={point} />
+    : logged ? <span className="small muted">{logged} of {count(item.sets.length, 'set')}</span>
+    : <span className="small muted">{!live ? 'No sets' : goal ? goal.short : 'First time'}</span>;
+
+  return (
+    <section className={`lift${open ? ' open' : ''}`} aria-label={item.name} data-lift={item.id}>
+      <div className="head">
+        <button className="toggle" onClick={onToggle} aria-expanded={open}>
+          <span className="grow" style={{ flex: 1, minWidth: 0 }}>
+            <h2 className={open ? '' : 'clip'}>{item.name}</h2>
+            {!open && <span style={{ display: 'block', marginTop: 2 }}>{status}</span>}
+          </span>
+          {bars}
+        </button>
+        <IconButton icon="ellipsis-vertical" label={`Options for ${item.name}`} onClick={onMenu} size={20} />
+      </div>
+      {open && (
+        <>
+          {live && !done && (goal ? (
+            <div className={`goal${goal.stage === 'level' ? ' level' : ''}`}>
+              <strong>{goal.stage === 'level' && <Icon name="level" size={18} />}{goal.title}</strong>
+              <span className="small muted">{goal.hint}</span>
+            </div>
+          ) : <div className="goal"><strong>First time</strong><span className="small muted">Find a weight you can do for {rule.restart} or more.</span></div>)}
+          <div className="sets">
+            <div className="set-row head"><span /><span>Last time</span><span>{live ? 'Today' : 'This day'}</span><span /></div>
+            {item.sets.map((set, i) => {
+              const isDone = isLoggedSet(set);
+              const last = reference[i];
+              return (
+                <div key={set.id}>
+                  <button className={`set-row${isDone ? ' done' : ''}`} onClick={() => onEditSet(i)} aria-expanded={active === i}
+                    aria-label={`Set ${i + 1}, ${isDone ? `logged ${weightLabel(set.weight)} by ${set.reps}` : 'not logged'}. ${last ? `Last time ${weightLabel(last.weight)} by ${last.reps}` : ''}`}>
+                    <span className="idx num">{i + 1}</span>
+                    <span className="last num">{last ? `${weightLabel(last.weight)} × ${last.reps}` : 'None'}</span>
+                    <span className="today num">{isDone ? `${weightLabel(set.weight)} × ${set.reps}` : <span className="muted">{set.weight > 0 ? `${formatWeight(set.weight)} ×` : ''}</span>}</span>
+                    <span className="delta num">{isDone && point && <Delta move={point.perSet[i]} />}</span>
+                  </button>
+                  {active === i && (
+                    <SetEditor key={`${set.id}-${set.weight}`} set={set} index={i} goalSet={goal && goal.sets[i]} lastSet={last} progress={progress}
+                      onLog={values => onLog(i, values)} onClear={() => onClearSet(i)} onRemove={() => onRemoveSet(i)} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {done && point && (
+            <div className="result">
+              <Verdict point={point} />
+              {live && point.next && <div className="small muted" style={{ marginTop: 4 }}>Next time: {point.next.title}</div>}
+              {onNext && <button className="btn block" style={{ marginTop: 12 }} onClick={onNext.go}>Next: {onNext.name}</button>}
+            </div>
+          )}
+          {noteOpen && (
+            <div style={{ padding: '4px 16px 8px' }}>
+              <input type="text" aria-label={`Note for ${item.name}`} placeholder="Note" value={item.note} onChange={e => onNote(e.target.value)} />
+            </div>
+          )}
+          <div className="actions">
+            <button className="link" onClick={onAddSet}>Add set</button>
+            {!noteOpen && <button className="link" onClick={() => setNoteOpen(true)}>Note</button>}
+            <button className="link" onClick={onHistory}>History</button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+// ---------- Rest timer ----------
+
+export function RestDock() {
+  const { rest, startRest, addRest, stopRest, settings } = useApp();
+  useTick(250, !!rest);
+  if (!rest) {
+    const presets = [...new Set([...REST_PRESETS, settings.rest.seconds])].sort((a, b) => a - b).filter(s => s >= 60 || s === settings.rest.seconds).slice(0, 4);
+    return (
+      <div className="dock"><div className="idle">
+        <span>Rest</span>
+        {presets.map(s => <button key={s} className="num" onClick={() => { unlockSound(); startRest(s); }}>{formatClock(s)}</button>)}
+      </div></div>
+    );
+  }
+  const left = (rest.endAt - Date.now()) / 1000;
+  const over = left <= 0;
+  return (
+    <div className={`dock${over ? ' over' : ''}`}>
+      <div className="track"><i style={{ transform: `scaleX(${over ? 0 : Math.min(1, left / rest.total)})` }} /></div>
+      <div className="running">
+        <div className="clock num" role="timer">{over ? 'Go' : formatClock(Math.ceil(left))}<small>{over ? `${formatClock(-left)} past your rest` : 'rest'}</small></div>
+        {!over && <button className="btn compact" onClick={() => addRest(30)} aria-label="Add 30 seconds">+30 s</button>}
+        <button className="btn compact" onClick={stopRest}>{over ? 'Dismiss' : 'Skip'}</button>
+      </div>
+    </div>
+  );
+}
+
+function Elapsed({ since }) {
+  useTick(1000);
+  return <>{formatClock((Date.now() - since) / 1000)}</>;
+}
+
+// ---------- The screen ----------
+
+export function WorkoutScreen({ draft, update, live, onDone, onDiscard, onBack }) {
+  const { data, open, close, toast, settings, startRest, openPicker, openCoach } = useApp();
+  const lifts = useMemo(() => draft.exStates.map(item => getLiveProgress(data, libraryLift(data, item), item.sets, draft.date)), [data, draft.exStates, draft.date]);
+  const firstOpen = draft.exStates.find(ex => hasLoggedExerciseData(ex) && !isItemDone(ex)) || draft.exStates.find(ex => !isItemDone(ex));
+  const [openId, setOpenId] = useState(live && firstOpen ? firstOpen.id : null);
+  const [editing, setEditing] = useState(null);
+  const scroller = useRef(null);
+
+  const total = draft.exStates.reduce((n, ex) => n + ex.sets.length, 0);
+  const done = draft.exStates.reduce((n, ex) => n + loggedCount(ex), 0);
+
+  // Undo puts the whole workout back as it was, so it always restores exactly what was removed.
+  const withUndo = (message, change) => {
+    const before = draft;
+    update(change);
+    toast(message, { action: { label: 'Undo', run: () => update(() => before) } });
+  };
+
+  const focusLift = id => {
+    setOpenId(id);
+    setEditing(null);
+    setTimeout(() => {
+      const el = scroller.current && scroller.current.querySelector(`[data-lift="${CSS.escape(id)}"]`);
+      if (el) el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }, 30);
+  };
+
+  const swap = item => openPicker({
+    title: `Swap ${item.name}`, catId: draft.catId, exclude: draft.exStates.map(ex => ex.id),
+    onPick: (id, fresh) => {
+      withUndo(`Swapped for ${getExercise(fresh, id).name}`, d => swapExercise(d, fresh, d.exStates.findIndex(ex => ex.id === item.id), id));
+      focusLift(id);
+    }
+  });
+
+  const menu = (item, index) => open('menu', {
+    title: item.name,
+    items: [
+      { icon: 'swap', label: 'Swap for another lift', note: loggedCount(item) ? 'Sets you already logged stay with this lift' : null, onClick: () => swap(item) },
+      { icon: 'arrow-up', label: 'Move up', disabled: index === 0, onClick: () => update(d => moveExercise(d, index, -1)) },
+      { icon: 'arrow-down', label: 'Move down', disabled: index === draft.exStates.length - 1, onClick: () => update(d => moveExercise(d, index, 1)) },
+      { icon: 'clock', label: 'History', onClick: () => open('lift', { exId: item.id }) },
+      {
+        icon: 'trash-2', danger: true, label: live ? 'Remove from today' : 'Remove from this workout', note: 'Everything logged on other days is kept',
+        onClick: () => withUndo(`Removed ${item.name}`, d => removeExercise(d, index))
+      }
+    ]
+  });
+
+  const changeDate = () => open('date', { value: draft.date, onSave: date => update(d => ({ ...d, date })) });
+
+  const right = live ? (
+    <>
+      <button className="btn primary compact" onClick={onDone}>Finish</button>
+      <IconButton icon="ellipsis-vertical" label="Workout options" onClick={() => open('menu', {
+        title: `${getCategoryName(draft.catId)} workout`,
+        items: [
+          { icon: 'calendar', label: 'Change date', note: formatWeekdayDate(draft.date), onClick: changeDate },
+          { icon: 'sparkles', label: 'Coach prompt', note: 'Your history as text, to paste into a chat', onClick: () => openCoach(draft.catId) },
+          { icon: 'trash-2', label: 'Discard workout', danger: true, onClick: onDiscard }
+        ]
+      })} />
+    </>
+  ) : <button className="btn primary compact" onClick={onDone}>Save</button>;
+
+  return (
+    <Page
+      title={live ? getCategoryName(draft.catId) : `Edit ${getCategoryName(draft.catId)}`}
+      sub={live ? <span className="num"><Elapsed since={draft.startTime} />, {done} of {total} sets</span> : formatDate(draft.date)}
+      onBack={onBack || (() => close())} backIcon={live ? 'chevron-down' : 'chevron-left'} backLabel={live ? 'Minimize workout' : 'Back'} right={right}
+      footer={live ? <RestDock /> : null}
+    >
+      <div ref={scroller}>
+        {live && draft.date !== todayStr() && (
+          <button className="link" style={{ marginBottom: 8 }} onClick={changeDate}>This workout is dated {formatWeekdayDate(draft.date)}. Change</button>
+        )}
+        {!live && <button className="btn block" style={{ marginBottom: 12 }} onClick={changeDate}><Icon name="calendar" size={18} /> {formatWeekdayDate(draft.date)}</button>}
+        {draft.exStates.length === 0 && <Empty title="No lifts yet">Add one to get going.</Empty>}
+        {draft.exStates.map((item, index) => {
+          const nextItem = [...draft.exStates.slice(index + 1), ...draft.exStates.slice(0, index)].find(ex => !isItemDone(ex));
+          return (
+            <LiftCard
+              key={item.id} item={item} index={index} live={live} progress={lifts[index]} open={openId === item.id}
+              editing={openId === item.id ? editing : null}
+              onToggle={() => { setOpenId(openId === item.id ? null : item.id); setEditing(null); }}
+              onEditSet={i => setEditing(editing === i ? null : i)}
+              onLog={(i, values) => {
+                unlockSound();
+                const fresh = !isLoggedSet(item.sets[i]);
+                update(d => logSet(d, index, i, values));
+                setEditing(null);
+                if (live && fresh && settings.rest.auto && done + 1 < total) startRest(settings.rest.seconds);
+              }}
+              onClearSet={i => { setEditing(null); withUndo(`Cleared set ${i + 1}`, d => clearSet(d, index, i)); }}
+              onRemoveSet={i => { setEditing(null); withUndo(`Removed set ${i + 1}`, d => removeSet(d, index, i)); }}
+              onAddSet={() => { setEditing(null); update(d => addSet(d, index)); }}
+              onNote={text => update(d => setNote(d, index, text))}
+              onMenu={() => menu(item, index)}
+              onHistory={() => open('lift', { exId: item.id })}
+              onNext={live && isItemDone(item) ? (nextItem ? { name: nextItem.name, go: () => focusLift(nextItem.id) } : { name: 'finish up', go: onDone }) : null}
+            />
+          );
+        })}
+        <button className="btn block" onClick={() => openPicker({
+          title: 'Add a lift', catId: draft.catId, exclude: draft.exStates.map(ex => ex.id),
+          onPick: (id, fresh) => { update(d => addExercise(d, fresh, id)); focusLift(id); }
+        })}><Icon name="plus" size={20} /> Add a lift</button>
+      </div>
+    </Page>
+  );
+}
+
+// ---------- Summary, shared by finishing and reviewing ----------
+
+function headline(points) {
+  const c = countVerdicts(points);
+  const n = points.length;
+  if (n === c.first) return 'A baseline to build on';
+  if (c.gained === n) return n === 1 ? 'Your lift moved up' : 'Every lift moved up';
+  if (c.gained) return `${c.gained} of ${n} lifts moved up`;
+  return c.down ? 'A lighter day' : 'You held your ground';
+}
+
+function Totals({ items, minutes }) {
+  const sets = items.flatMap(e => getValidSets(e.sets));
+  const volume = sets.reduce((n, s) => n + s.weight * s.reps, 0);
+  const parts = [count(sets.length, 'set'), count(sets.reduce((n, s) => n + Number(s.reps), 0), 'rep')];
+  if (volume) parts.push(`${Math.round(volume).toLocaleString('en-US')} lb`);
+  if (minutes) parts.push(`${Math.round(minutes)} min`);
+  return <p className="muted">{parts.join(', ')}</p>;
+}
+
+function SummaryList({ items, onOpen }) {
+  return (
+    <ul className="list moved" style={{ marginTop: 16 }}>
+      {items.map(({ id, name, sets, reference, rule, ladder, point, next, note }) => (
+        <li key={id}>
+          <button onClick={() => onOpen(id)}>
+            <span className="top">
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span className="strong clip" style={{ display: 'block' }}>{name}</span>
+                <span className="small muted num" style={{ display: 'block' }}>{describeSets(sets)}</span>
+                <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
+                  <Verdict point={point} />
+                  {point.weightPr && <span className="tag level">Heaviest yet</span>}
+                </span>
+              </span>
+              <SetBars sets={sets} last={reference} rule={rule} ladder={ladder} width={12} height={46} />
+            </span>
+            {next && <span className="next-line" style={{ display: 'block' }}>Next time: {next.title}</span>}
+            {note && <span className="next-line" style={{ display: 'block' }}>{note}</span>}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function FinishPage({ draft, onSave }) {
+  const { data, close, open } = useApp();
+  const [updateTemplate, setUpdateTemplate] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const items = draft.exStates.filter(hasLoggedExerciseData).sort((a, b) => a.order - b.order).map(item => {
+    const sets = item.sets.filter(isLoggedSet);
+    const p = getLiveProgress(data, libraryLift(data, item), sets, draft.date);
+    return { id: item.id, name: item.name, note: item.note, sets, reference: p.reference, rule: p.rule, ladder: p.ladder, point: p.live, next: p.live.next };
+  });
+  const skipped = draft.exStates.filter(ex => !hasLoggedExerciseData(ex));
+  const change = getTemplateChange(data, draft);
+  const cat = getCategoryName(draft.catId);
+  const names = ids => ids.map(id => (getExercise(data, id) || {}).name).filter(Boolean).join(', ');
+  const minutes = draft.lastLoggedAt && !draft.source ? (draft.lastLoggedAt - draft.startTime) / 60000 : null;
+  return (
+    <Page title={`${cat} summary`} onBack={() => close()} backLabel="Keep going" footer={
+      <div className="dock"><button className="btn primary block" disabled={busy || !items.length} onClick={() => { setBusy(true); onSave(updateTemplate && change ? change.exerciseIds : null); }}>Save workout</button></div>
+    }>
+      {items.length === 0 ? <Empty title="Nothing logged yet">Log a set first, then finish here.</Empty> : (
+        <>
+          <h2 className="headline">{headline(items.map(i => i.point))}</h2>
+          <Totals items={items} minutes={minutes >= 1 ? minutes : null} />
+          <SummaryList items={items} onOpen={exId => open('lift', { exId })} />
+          {skipped.length > 0 && <p className="muted small" style={{ margin: '14px 4px 0' }}>Not done today: {skipped.map(ex => ex.name).join(', ')}. Nothing is saved for {skipped.length === 1 ? 'it' : 'these'}.</p>}
+          {change && (
+            <div className="card" style={{ marginTop: 16, display: 'flex', gap: 14, alignItems: 'center' }}>
+              <div style={{ flex: 1 }}>
+                <div className="strong">Do this every {cat} day?</div>
+                <div className="small muted">
+                  {change.added.length > 0 && <>Adds {names(change.added)}. </>}
+                  {change.removed.length > 0 && <>Takes out {names(change.removed)}. </>}History is kept either way.
+                </div>
+              </div>
+              <Switch label={`Update the ${cat} workout`} checked={updateTemplate} onChange={setUpdateTemplate} />
+            </div>
+          )}
+        </>
+      )}
+    </Page>
+  );
+}
+
+export function ReviewPage({ catId, date }) {
+  const { data, close, open, deleteWorkout } = useApp();
+  const review = getWorkoutReview(data, catId, date);
+  const gone = review.entries.length === 0;
+  useEffect(() => { if (gone) close(); }, [gone]);
+  if (gone) return <Page title={getCategoryName(catId)} onBack={() => close()} />;
+  const items = review.entries.map(({ ex, session, point }) => {
+    const progress = getProgress(data, ex);
+    return { id: ex.id, name: ex.name, note: session.note, sets: point.sets, reference: point.reference, rule: progress.rule, ladder: progress.ladder, point, next: progress.last === point ? progress.goal : null };
+  });
+  return (
+    <Page title={getCategoryName(catId)} sub={formatDate(date)} onBack={() => close()} right={
+      <>
+        <button className="btn compact" onClick={() => open('edit', { catId, date })}>Edit</button>
+        <IconButton icon="ellipsis-vertical" label="Workout options" onClick={() => open('menu', {
+          title: `${getCategoryName(catId)}, ${formatDate(date)}`,
+          items: [{ icon: 'trash-2', label: 'Delete workout', danger: true, onClick: () => deleteWorkout(catId, date) }]
+        })} />
+      </>
+    }>
+      <h2 className="headline">{headline(items.map(i => i.point))}</h2>
+      <Totals items={items} minutes={getWorkoutMinutes(data, catId, date)} />
+      <SummaryList items={items} onOpen={exId => open('lift', { exId })} />
+    </Page>
+  );
+}
+
+export function DateSheet({ value, onSave }) {
+  const { close } = useApp();
+  const [date, setDate] = useState(value);
+  return (
+    <Sheet title="Workout date" footer={<button className="btn primary" disabled={!date} onClick={() => close(1, () => onSave(date))}>Use this date</button>}>
+      <div className="field"><label htmlFor="workout-date">Date</label>
+        <input id="workout-date" type="date" value={date} max={todayStr()} onChange={e => setDate(e.target.value)} /></div>
+    </Sheet>
+  );
+}
+

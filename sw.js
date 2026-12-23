@@ -1,70 +1,44 @@
-const CACHE_NAME = 'gym-v18';
-const APP_SHELL = ['./', './index.html', './manifest.json'];
-const VENDOR = [
-  'https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js'
-];
+// Built by build.mjs from src/sw.js.
+//
+// The app opens from the copy on the phone, so a gym with one bar of signal cannot hold it up. Each build has its own
+// cache; when a new one is published the browser fetches it in the background and the app offers to reload.
+const BUILD = '09111dcd44';
+const CACHE = `gym-${BUILD}`;
+const SHELL = ['./manifest.json', './archivo.woff2', './icon-192.png'];
+const fresh = url => new Request(url, { cache: 'reload' });
 
 self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll([...APP_SHELL, ...VENDOR])).then(() => self.skipWaiting())
-  );
+  e.waitUntil((async () => {
+    // Right after a release the server can hand out the new sw.js next to the old page. Storing that pair would pin the
+    // old app, so give up instead; the browser tries again on the next visit.
+    const page = await fetch(fresh('./'));
+    if (!page.ok || !(await page.clone().text()).includes(BUILD)) throw new Error('The page is from another build');
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL.map(fresh));
+    await cache.put('./', page);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
-
-// The app shell (index.html, seed data, manifest) is served network-first so a new build shows up on the
-// next reload; the cached copy is only the offline fallback. Vendor libraries and icons are cache-first.
-const SHELL_PATHS = ['/', '/index.html', '/data.json', '/manifest.json'];
 
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  const url = new URL(e.request.url);
-  const sameOrigin = url.origin === self.location.origin;
-  const isShell = e.request.mode === 'navigate' || (sameOrigin && SHELL_PATHS.some(p => url.pathname.endsWith(p)));
-
-  if (isShell) {
-    e.respondWith(
-      fetch(e.request).then(resp => {
-        if (resp && resp.ok) {
-          const copy = resp.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(e.request, copy));
-        }
-        return resp;
-      }).catch(() =>
-        caches.match(e.request).then(cached => cached || caches.match('./index.html'))
-      )
-    );
-    return;
-  }
-
-  e.respondWith(
-    caches.match(e.request).then(cached => cached || fetch(e.request).then(resp => {
-      if (resp && resp.ok && (sameOrigin || VENDOR.includes(e.request.url))) {
-        const copy = resp.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(e.request, copy));
-      }
-      return resp;
-    }))
-  );
+  const { request } = e;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const wanted = request.mode === 'navigate' ? './' : request;
+  e.respondWith(caches.open(CACHE).then(c => c.match(wanted)).then(hit => hit || fetch(request)));
 });
 
-// Handle notification click — focus or open the app
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-      if (list.length > 0) {
-        return list[0].focus();
-      }
-      return clients.openWindow('./');
-    })
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then(list => (list.length ? list[0].focus() : self.clients.openWindow('./')))
   );
 });

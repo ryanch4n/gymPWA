@@ -1,0 +1,178 @@
+// Set bars, the level sparkline and the lift chart.
+import { useMemo, useRef, useState } from 'react';
+import { setLevel, formatWeight, describeSets } from '../progress.js';
+import { formatMonthDay } from '../data.js';
+import { Segmented, Verdict } from './core.jsx';
+
+// One column per set, as tall as its reps on the way to the target.
+//   chalk  — reps you did
+//   green  — what this set gained since last time (the whole column when it moved to a heavier weight)
+//   hollow — what it lost, or what is still to come
+//   gold   — a cap on sets that reached the target
+// `goal` draws next time's plan instead: the reps to keep in chalk, the reps to add as a green outline.
+export function SetBars({ sets = [], last = [], rule, ladder, width = 9, height = 34, goal = null, label }) {
+  const n = Math.max(sets.length, last.length, goal ? goal.length : 0);
+  if (!n) return null;
+  const gap = Math.max(3, Math.round(width / 3));
+  const y = reps => height - Math.max(2, (Math.min(reps, rule.target) / rule.target) * (height - 1));
+  const describe = label || (goal ? `Plan: ${describeSets(goal)}` : sets.some(s => s && s.reps) ? `Sets: ${describeSets(sets.filter(Boolean))}` : `Last time: ${describeSets(last)}`);
+  const r = Math.min(4, width / 3);
+  return (
+    <svg className="bars" width={n * width + (n - 1) * gap} height={height} role="img" aria-label={describe}>
+      {Array.from({ length: n }, (_, i) => {
+        const x = i * (width + gap);
+        const set = sets[i] && sets[i].reps > 0 ? sets[i] : null;
+        const ref = last[i];
+        if (goal && goal[i]) {
+          const g = goal[i];
+          const keep = ref && g.weight === ref.weight ? Math.min(ref.reps, g.reps) : 0;
+          return (
+            <g key={i}>
+              <rect x={x + 0.75} y={y(g.reps) + 0.75} width={width - 1.5} height={height - y(g.reps) - 1.5} rx={r} fill="none" stroke={g.kind === 'level' ? 'var(--level-mark)' : g.kind === 'up' ? 'var(--up)' : 'none'} strokeWidth="1.5" />
+              {keep > 0 && <rect x={x} y={y(keep)} width={width} height={height - y(keep)} rx={r} fill="var(--chalk)" />}
+            </g>
+          );
+        }
+        if (!set) {
+          return ref ? <rect key={i} x={x + 0.75} y={y(ref.reps) + 0.75} width={width - 1.5} height={height - y(ref.reps) - 1.5} rx={r} fill="none" stroke="var(--ghost)" strokeWidth="1.5" /> : <rect key={i} x={x} y={height - 2} width={width} height="2" fill="var(--ghost)" />;
+        }
+        const gained = ref ? setLevel(set, rule, ladder) - setLevel(ref, rule, ladder) : 0;
+        const moved = ref && set.weight !== ref.weight;
+        const top = y(set.reps);
+        const from = ref && !moved ? y(ref.reps) : null;
+        return (
+          <g key={i}>
+            {from != null && from < top && <rect x={x + 0.75} y={from + 0.75} width={width - 1.5} height={height - from - 1.5} rx={r} fill="none" stroke="var(--down)" strokeWidth="1.5" />}
+            <rect x={x} y={top} width={width} height={height - top} rx={r} fill={moved && gained > 0 ? 'var(--up)' : 'var(--chalk)'} />
+            {from != null && from > top + 0.1 && <rect x={x} y={top} width={width} height={Math.max(3, from - top)} rx={Math.min(r, 2)} fill="var(--up)" />}
+            {set.reps >= rule.target && <rect x={x} y={0} width={width} height="4" rx="2" fill="var(--level-mark)" />}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+// Level over the last sessions. The end dot takes the colour of the latest verdict.
+export function Spark({ points, width = 64, height = 28 }) {
+  const shown = points.slice(-8);
+  if (shown.length < 2) return <svg width={width} height={height} aria-hidden="true" />;
+  const v = shown.map(p => p.level);
+  const min = Math.min(...v);
+  const span = Math.max(...v) - min || 1;
+  const x = i => 5 + (i / (shown.length - 1)) * (width - 10);
+  const y = val => height - 5 - ((val - min) / span) * (height - 10);
+  const last = shown[shown.length - 1];
+  const color = last.leveled ? 'var(--level-mark)' : last.status === 'up' ? 'var(--up)' : last.status === 'down' ? 'var(--down)' : 'var(--muted)';
+  return (
+    <svg width={width} height={height} aria-hidden="true">
+      <path d={shown.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.level).toFixed(1)}`).join('')} fill="none" stroke="var(--ghost)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(shown.length - 1)} cy={y(last.level)} r="4" fill={color} />
+    </svg>
+  );
+}
+
+const RANGES = [{ value: 3, label: '3 mo' }, { value: 6, label: '6 mo' }, { value: 12, label: '1 yr' }, { value: 0, label: 'All' }];
+const METRICS = {
+  level: { label: 'Level', get: p => p.level, unit: 'lb', digits: 1 },
+  e1rm: { label: 'Est. 1RM', get: p => p.e1rm, unit: 'lb', digits: 0 },
+  volume: { label: 'Volume', get: p => p.volume, unit: 'lb', digits: 0 },
+  reps: { label: 'Total reps', get: p => p.totalReps, unit: 'reps', digits: 0 }
+};
+const W = 340;
+const H = 190;
+
+function niceTicks(min, max) {
+  const raw = (max - min || 1) / 3;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || raw;
+  const ticks = [];
+  for (let t = Math.floor(min / step) * step; t < max + step * 0.999; t += step) ticks.push(Math.round(t * 1000) / 1000);
+  return ticks;
+}
+
+export function LiftChart({ history }) {
+  const { points, bodyweight } = history;
+  const [months, setMonths] = useState(3);
+  const [metric, setMetric] = useState(bodyweight ? 'reps' : 'level');
+  const [picked, setPicked] = useState(null);
+  const svg = useRef(null);
+  const m = METRICS[metric];
+
+  const shown = useMemo(() => {
+    if (!months) return points;
+    const from = new Date(points[points.length - 1].date + 'T00:00:00');
+    from.setMonth(from.getMonth() - months);
+    const inRange = points.filter(p => new Date(p.date + 'T00:00:00') >= from);
+    return inRange.length > 1 ? inRange : points.slice(-2);
+  }, [points, months]);
+
+  const values = shown.map(m.get);
+  const ticks = niceTicks(Math.min(...values), Math.max(...values));
+  const lo = ticks[0];
+  const hi = ticks[ticks.length - 1];
+  const left = 8 + Math.max(...ticks.map(t => t.toLocaleString('en-US').length)) * 7;
+  const time = p => new Date(p.date + 'T00:00:00').getTime();
+  const t0 = time(shown[0]);
+  const span = time(shown[shown.length - 1]) - t0 || 1;
+  const x = p => left + 10 + ((time(p) - t0) / span) * (W - left - 24);
+  const y = v => 20 + (1 - (v - lo) / (hi - lo || 1)) * (H - 48);
+  const index = picked != null && picked < shown.length ? picked : shown.length - 1;
+  const active = shown[index];
+
+  const pick = e => {
+    const box = svg.current.getBoundingClientRect();
+    const px = ((e.clientX - box.left) / box.width) * W;
+    let best = 0;
+    shown.forEach((p, i) => { if (Math.abs(x(p) - px) < Math.abs(x(shown[best]) - px)) best = i; });
+    setPicked(best);
+  };
+  const onKey = e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    setPicked(Math.min(shown.length - 1, Math.max(0, index + step)));
+  };
+
+  return (
+    <div>
+      <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
+        <Segmented label="Period" options={RANGES} value={months} onChange={v => { setMonths(v); setPicked(null); }} />
+        <Segmented label="Measure" options={(bodyweight ? ['reps'] : ['level', 'e1rm', 'volume']).map(k => ({ value: k, label: METRICS[k].label }))} value={metric} onChange={setMetric} />
+      </div>
+      <div className="readout" aria-live="polite">
+        <div><b className="num">{m.get(active).toLocaleString('en-US', { minimumFractionDigits: m.digits, maximumFractionDigits: m.digits })}</b> <span className="muted small">{m.unit}, {formatMonthDay(active.date)}</span></div>
+        <div className="small" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><span>{describeSets(active.sets)}</span><Verdict point={active} /></div>
+      </div>
+      <svg ref={svg} className="chart" viewBox={`0 0 ${W} ${H}`} width="100%" role="img" tabIndex="0" onPointerDown={pick} onPointerMove={e => (e.pointerType === 'mouse' || e.buttons) && pick(e)} onKeyDown={onKey}
+        aria-label={`${m.label} from ${formatMonthDay(shown[0].date)} to ${formatMonthDay(shown[shown.length - 1].date)}. Every session is listed below.`}>
+        {ticks.map(t => (
+          <g key={t}>
+            <line x1={left} x2={W - 4} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth="1" />
+            <text x={left - 6} y={y(t) + 4} textAnchor="end">{t.toLocaleString('en-US')}</text>
+          </g>
+        ))}
+        <line x1={x(active)} x2={x(active)} y1={14} y2={H - 26} stroke="var(--muted)" strokeWidth="1" />
+        <path d={shown.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)},${y(m.get(p)).toFixed(1)}`).join('')} fill="none" stroke="var(--chalk)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        {shown.map((p, i) => {
+          const leveled = metric === 'level' && p.leveled;
+          return (
+            <circle key={p.date + p.catId} cx={x(p)} cy={y(m.get(p))} r={i === index ? 6 : shown.length > 24 ? 3 : 4}
+              fill={leveled ? 'var(--level-mark)' : 'var(--chalk)'} stroke="var(--surface)" strokeWidth="2" />
+          );
+        })}
+        <text x={left + 4} y={H - 6}>{formatMonthDay(shown[0].date)}</text>
+        <text x={W - 6} y={H - 6} textAnchor="end">{formatMonthDay(shown[shown.length - 1].date)}</text>
+      </svg>
+      {metric === 'level' && (
+        <p className="small muted" style={{ marginTop: 8 }}>
+          Level is your weight plus how far your reps are toward the next one, averaged over your sets. An extra rep on any set moves it.
+          {shown.some(p => p.leveled) && <> <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 5, background: 'var(--level-mark)', margin: '0 3px' }} />Gold dots are sessions where you leveled up.</>}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// 0 lb is a bodyweight set.
+export const weightLabel = w => (Number(w) > 0 ? formatWeight(w) : 'BW');
