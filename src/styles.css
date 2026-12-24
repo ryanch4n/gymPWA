@@ -258,8 +258,8 @@ button.set-row:active { background: var(--raised); }
 .moved button { width: 100%; }
 
 /* ---------- Lift ---------- */
-.target { display: flex; gap: 18px; align-items: flex-end; justify-content: space-between; }
-.target h2 { font-size: 24px; margin-bottom: 6px; }
+.target { display: flex; gap: 18px; align-items: center; justify-content: space-between; padding-top: 14px; padding-bottom: 14px; }
+.target h2 { font-size: 22px; margin: 2px 0 0; }
 .chart { position: relative; touch-action: pan-y; }
 .chart text { font: 500 11px -apple-system, system-ui, sans-serif; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .chart text.mark { fill: var(--text); font-weight: 700; font-size: 12px; }

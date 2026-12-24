@@ -114,8 +114,8 @@ export function LiftPage({ exId }) {
               <h2>{goal.title}</h2>
             </div>
             <div style={{ textAlign: 'center' }}>
-              <SetBars goal={goal.sets} last={reference} rule={rule} ladder={ladder} width={20} height={84} />
-              <div className="tiny muted num" style={{ display: 'flex', gap: 7, marginTop: 4 }}>{goal.sets.map((s, i) => <span key={i} style={{ width: 20 }}>{s.reps}</span>)}</div>
+              <SetBars goal={goal.sets} last={reference} rule={rule} ladder={ladder} width={18} height={44} />
+              <div className="tiny muted num" style={{ display: 'flex', gap: 6, marginTop: 3 }}>{goal.sets.map((s, i) => <span key={i} style={{ width: 18 }}>{s.reps}</span>)}</div>
             </div>
           </div>
           <p className="small muted" style={{ margin: '10px 4px 0' }}>
