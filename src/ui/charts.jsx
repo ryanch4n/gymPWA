@@ -143,6 +143,8 @@ export function LiftChart({ history }) {
     setPicked(Math.min(shown.length - 1, Math.max(0, index + step)));
   };
 
+  // For the other measures a dot is coloured by its own move since the session before it.
+  const moved = i => (i > 0 ? Math.round(m.get(shown[i]) - m.get(shown[i - 1])) : 0);
   return (
     <div>
       <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
@@ -151,7 +153,11 @@ export function LiftChart({ history }) {
       </div>
       <div className="readout" aria-live="polite">
         <div><b className="num">{m.get(active).toLocaleString('en-US', { minimumFractionDigits: m.digits, maximumFractionDigits: m.digits })}</b> <span className="muted small">{m.unit}, {formatMonthDay(active.date)}</span></div>
-        <div className="small" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><span>{describeSets(active.sets)}</span><Verdict point={active} /></div>
+        <div className="small" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><span>{describeSets(active.sets)}</span>{metric === 'level' ? <Verdict point={active} /> : (() => {
+          const d = index > 0 ? Math.round(m.get(active) - m.get(shown[index - 1])) : 0;
+          if (!index) return null;
+          return <span className={`strong num ${d > 0 ? 't-up' : d < 0 ? 't-down' : 't-same'}`}>{d > 0 ? '↑ +' : d < 0 ? '↓ −' : 'No change'}{d ? `${Math.abs(d).toLocaleString('en-US')} ${m.unit}` : ''}</span>;
+        })()}</div>
       </div>
       <svg ref={svg} className="chart" viewBox={`0 0 ${W} ${H}`} width="100%" role="img" tabIndex="0" onPointerDown={pick} onPointerMove={e => (e.pointerType === 'mouse' || e.buttons) && pick(e)} onKeyDown={onKey}
         aria-label={`${m.label} from ${formatMonthDay(shown[0].date)} to ${formatMonthDay(shown[shown.length - 1].date)}. Every session is listed below.`}>
@@ -166,15 +172,15 @@ export function LiftChart({ history }) {
         {shown.map((p, i) => {
           return (
             <circle key={p.date + p.catId} cx={x(p)} cy={y(m.get(p))} r={i === index ? 6 : shown.length > 24 ? 3 : 4}
-              fill={metric === 'level' ? DOT_COLOR(p) : 'var(--chalk)'} stroke="var(--surface)" strokeWidth="2" />
+              fill={metric === 'level' ? DOT_COLOR(p) : moved(i) > 0 ? 'var(--up)' : moved(i) < 0 ? 'var(--down-mark)' : 'var(--bar)'} stroke="var(--surface)" strokeWidth="2" />
           );
         })}
         <text x={left + 4} y={H - 6}>{formatMonthDay(shown[0].date)}</text>
         <text x={W - 6} y={H - 6} textAnchor="end">{formatMonthDay(shown[shown.length - 1].date)}</text>
       </svg>
-      {metric === 'level' && (
+      {(
         <p className="small muted" style={{ marginTop: 8 }}>
-          <span className="t-up strong">●</span> up <span className="t-down strong" style={{ marginLeft: 10 }}>●</span> down <span className="t-level strong" style={{ marginLeft: 10 }}>●</span> leveled up
+          <span className="t-up strong">●</span> up <span className="t-down strong" style={{ marginLeft: 10 }}>●</span> down {metric === 'level' && <><span className="t-level strong" style={{ marginLeft: 10 }}>●</span> leveled up</>}
         </p>
       )}
     </div>
