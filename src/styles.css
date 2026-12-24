@@ -219,7 +219,7 @@ button.row:active { background: var(--raised); }
 .set-row.head > :nth-child(3) { text-align: center; }
 .set-row > :nth-child(4) { position: relative; z-index: 1; }
 .set-row > :nth-child(4) { grid-column: 4 / 6; }
-.set-row .today .by { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 5px; font-size: 12px; font-weight: 650; }
+.set-row .today .by { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 5px; font-size: 13px; font-weight: 650; }
 .stepper .label b { font-weight: 700; }
 .set-row .last { color: var(--muted); text-align: center; }
 .set-row.head > :nth-child(2) { text-align: center; }
