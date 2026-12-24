@@ -244,10 +244,11 @@ button.set-row:active { background: var(--raised); }
 .stepper input { flex: 1; min-width: 0; height: 58px; padding: 0; border: 0; background: none; text-align: center; font-size: 27px; font-weight: 740; font-variant-numeric: tabular-nums; }
 .stepper.long input { font-size: 22px; }
 .editor .btn.primary { margin-top: 12px; min-height: 54px; font-size: 17px; }
-.effort button[aria-checked=true] { color: #09090b; font-weight: 700; }
+.effort button[aria-checked=true] { color: #fff; font-weight: 700; }
 .effort button:nth-child(1)[aria-checked=true] { background: var(--e0); color: #fff; }
-.effort button:nth-child(2)[aria-checked=true] { background: var(--e1); }
-.effort button:nth-child(3)[aria-checked=true] { background: var(--e2); }
+/* Deeper than the dots so white text stays readable on them */
+.effort button:nth-child(2)[aria-checked=true] { background: #ca8a04; }
+.effort button:nth-child(3)[aria-checked=true] { background: #ea580c; }
 .effort button::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 6px; }
 .effort button:nth-child(1)::before { background: var(--e0); } .effort button:nth-child(2)::before { background: var(--e1); } .effort button:nth-child(3)::before { background: var(--e2); }
 .effort button[aria-checked=true]::before { background: currentColor; }
