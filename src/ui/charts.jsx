@@ -4,19 +4,23 @@ import { setLevel, formatWeight, describeSets } from '../progress.js';
 import { formatMonthDay } from '../data.js';
 import { Segmented, Verdict } from './core.jsx';
 
-// One column per set, as tall as its reps on the way to the target. The change is what stands out:
-//   grey   — what you matched from last time (kept quiet on purpose)
-//   green  — reps this set gained (the whole column when it moved to a heavier weight and came out ahead)
-//   red    — reps this set lost
+// One column per set, coloured by how that set moved, so it reads at a glance on a phone:
+//   green  — the set gained: the whole column is tinted, the reps it added are solid
+//   red    — the set lost: tinted column, the reps it dropped solid above it
+//   grey   — only a set that exactly matched last time
 //   yellow — a cap on sets that reached the target
-// `goal` draws next time's plan instead: the reps to keep in grey, the reps to add as a green outline.
+// Columns start a few reps below the lowest set instead of at zero, so one rep is a visible step.
+// `goal` draws next time's plan the same way: reps to keep tinted, reps to add solid.
 export function SetBars({ sets = [], last = [], rule, ladder, width = 9, height = 34, goal = null, label }) {
   const n = Math.max(sets.length, last.length, goal ? goal.length : 0);
   if (!n) return null;
   const gap = Math.max(3, Math.round(width / 3));
-  const y = reps => height - Math.max(2, (Math.min(reps, rule.target) / rule.target) * (height - 1));
+  const all = [...sets, ...last, ...(goal || [])].filter(s => s && s.reps > 0).map(s => Number(s.reps));
+  const floor = Math.max(0, Math.min(rule.restart, ...all) - 3);
+  const y = reps => height - Math.max(3, ((Math.min(reps, rule.target) - floor) / (rule.target - floor || 1)) * (height - 1));
   const describe = label || (goal ? `Plan: ${describeSets(goal)}` : sets.some(s => s && s.reps) ? `Sets: ${describeSets(sets.filter(Boolean))}` : `Last time: ${describeSets(last)}`);
   const r = Math.min(3, width / 3);
+  const col = (x, top, fill, opacity = 1, key) => <rect key={key} x={x} y={top} width={width} height={height - top} rx={r} fill={fill} opacity={opacity} />;
   return (
     <svg className="bars" width={n * width + (n - 1) * gap} height={height} role="img" aria-label={describe}>
       {Array.from({ length: n }, (_, i) => {
@@ -25,11 +29,15 @@ export function SetBars({ sets = [], last = [], rule, ladder, width = 9, height 
         const ref = last[i];
         if (goal && goal[i]) {
           const g = goal[i];
-          const keep = ref && g.weight === ref.weight ? Math.min(ref.reps, g.reps) : 0;
+          const top = y(g.reps);
+          if (g.kind === 'level') return col(x, top, 'var(--level-mark)', 1, i);
+          const keep = ref && g.weight === ref.weight ? Math.min(ref.reps, g.reps) : g.reps;
+          const adds = g.kind === 'up' && keep < g.reps;
           return (
             <g key={i}>
-              <rect x={x + 0.75} y={y(g.reps) + 0.75} width={width - 1.5} height={height - y(g.reps) - 1.5} rx={r} fill="none" stroke={g.kind === 'level' ? 'var(--level-mark)' : g.kind === 'up' ? 'var(--up)' : 'none'} strokeWidth="1.5" />
-              {keep > 0 && <rect x={x} y={y(keep)} width={width} height={height - y(keep)} rx={r} fill="var(--bar)" />}
+              {col(x, top, adds ? 'var(--up)' : 'var(--bar)', adds ? 0.4 : 1)}
+              {adds && <rect x={x} y={top} width={width} height={Math.max(4, y(keep) - top)} rx={Math.min(r, 2)} fill="var(--up)" />}
+              {!adds && g.reps >= rule.target && <rect x={x} y={0} width={width} height="4" rx="2" fill="var(--level-mark)" />}
             </g>
           );
         }
@@ -40,12 +48,12 @@ export function SetBars({ sets = [], last = [], rule, ladder, width = 9, height 
         const moved = ref && set.weight !== ref.weight;
         const top = y(set.reps);
         const from = ref && !moved ? y(ref.reps) : null;
-        const whole = moved ? (gained > 0 ? 'var(--up)' : gained < 0 ? 'var(--down-mark)' : 'var(--bar)') : 'var(--bar)';
+        const tone = gained > 1e-6 ? 'var(--up)' : gained < -1e-6 ? 'var(--down-mark)' : 'var(--bar)';
         return (
           <g key={i}>
-            {from != null && from < top - 0.1 && <rect x={x} y={from} width={width} height={Math.max(3, top - from - 1)} rx={Math.min(r, 2)} fill="var(--down-mark)" />}
-            <rect x={x} y={top} width={width} height={height - top} rx={r} fill={whole} />
-            {from != null && from > top + 0.1 && <rect x={x} y={top} width={width} height={Math.max(3, from - top)} rx={Math.min(r, 2)} fill="var(--up)" />}
+            {from != null && from < top - 0.1 && <rect x={x} y={from} width={width} height={Math.max(4, top - from - 1)} rx={Math.min(r, 2)} fill="var(--down-mark)" />}
+            {col(x, top, tone, moved || !gained ? 1 : 0.4)}
+            {from != null && from > top + 0.1 && <rect x={x} y={top} width={width} height={Math.max(4, from - top)} rx={Math.min(r, 2)} fill="var(--up)" />}
             {set.reps >= rule.target && <rect x={x} y={0} width={width} height="4" rx="2" fill="var(--level-mark)" />}
           </g>
         );
