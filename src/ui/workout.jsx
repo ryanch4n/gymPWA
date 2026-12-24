@@ -44,6 +44,11 @@ function SetEditor({ set, index, goalSet, lastSet, progress, onLog }) {
   );
 }
 
+// Weight and reps either side of a fixed "×", so every row lines up whatever the digits.
+function WR({ w, children }) {
+  return <span className="wr"><span className="w">{weightLabel(w)}</span><span className="x">×</span><span className="r">{children}</span></span>;
+}
+
 function Delta({ move }) {
   if (!move) return null;
   const text = move.weight ? `${move.weight > 0 ? '+' : '−'}${formatWeight(Math.abs(move.weight))} lb`
@@ -110,12 +115,12 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
                   <button className={`set-row${isDone ? ' done' : ''}${active === i ? ' active' : ''}`} onClick={() => onEditSet(i)} aria-expanded={active === i}
                     aria-label={`Set ${i + 1}, ${isDone ? `logged ${weightLabel(set.weight)} by ${set.reps}` : 'not logged'}. ${last ? `Last time ${weightLabel(last.weight)} by ${last.reps}` : ''}`}>
                     <span className={`idx num${isDone ? ` e${set.effort || 0}` : ''}`}>{i + 1}</span>
-                    <span className="last num">{last ? `${weightLabel(last.weight)} × ${last.reps}` : 'None'}</span>
-                    <span className="today num">{active === i ? null : isDone ? <span className="v">{weightLabel(set.weight)} × {set.reps}{point && <span className="by"><Delta move={point.perSet[i]} /></span>}</span> : (() => {
+                    <span className="last num">{last ? <WR w={last.weight}>{last.reps}</WR> : 'None'}</span>
+                    <span className="today num">{active === i ? null : isDone ? <WR w={set.weight}>{set.reps}{point && <span className="by"><Delta move={point.perSet[i]} /></span>}</WR> : (() => {
                       // An open slot shows what to aim for: the reps to beat are green, the ones to match are grey.
                       const g = live && goal && goal.sets[i];
-                      if (!g) return <span className="muted">{set.weight > 0 ? `${formatWeight(set.weight)} ×` : ''}</span>;
-                      return <span className="aim">{weightLabel(g.weight)} × <span className={g.kind === 'hold' ? '' : g.kind === 'level' ? 't-level' : 't-up'}>{g.reps}</span></span>;
+                      if (!g) return set.weight > 0 ? <span className="muted"><WR w={set.weight} /></span> : null;
+                      return <span className="aim"><WR w={g.weight}><span className={g.kind === 'hold' ? '' : g.kind === 'level' ? 't-level' : 't-up'}>{g.reps}</span></WR></span>;
                     })()}</span>
                     <span className="delta num">{active !== i && isDone && <span className={`effort-word e-text${set.effort || 0}`}>{EFFORT_LABELS[set.effort || 0]}</span>}</span>
                   </button>

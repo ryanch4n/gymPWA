@@ -217,11 +217,14 @@ button.row:active { background: var(--raised); }
 .set-row .today { font-size: 17px; font-weight: 700; }
 .set-row .today .muted { font-weight: 500; }
 .set-row .today { white-space: nowrap; text-align: center; }
-.set-row .today .v { position: relative; display: inline-block; }
+.wr { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: .32em; align-items: baseline; white-space: nowrap; }
+.wr .w { display: flex; justify-content: flex-end; }
+.wr .r { text-align: left; }
+.set-row .today .aim, .set-row .today .muted { display: block; }
 .set-row.head > :nth-child(3) { text-align: center; }
 .set-row > :nth-child(4) { position: relative; z-index: 1; }
 .set-row > :nth-child(4) { grid-column: 4 / 6; }
-.set-row .today .by { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 5px; font-size: 13px; font-weight: 650; }
+.set-row .today .by { margin-left: 5px; font-size: 13px; font-weight: 650; }
 .stepper .label b { font-weight: 700; }
 .set-row .last { color: var(--muted); text-align: center; }
 .set-row.head > :nth-child(2) { text-align: center; }
@@ -350,7 +353,6 @@ button.row:active, .lift .toggle:active, button.set-row:active { opacity: .55; t
 /* A lift opens, a set lands */
 .lift.open .goal, .lift.open .sets { animation: rise .24s var(--ease) backwards; }
 .lift.open .sets { animation-delay: .04s; }
-.set-row .today .v { animation: settle .26s var(--ease); }
 .stepper .label b { display: inline-block; margin-left: 4px; animation: pop .3s var(--ease); }
 .set-row .today .by { animation: fade .3s .1s backwards; }
 .headline { animation: rise .34s var(--ease) backwards; }
