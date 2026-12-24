@@ -51,7 +51,7 @@ function Delta({ move }) {
 
 // ---------- One exercise ----------
 
-function LiftCard({ item, index, open, live, progress, editing, onEditSet, onToggle, onLog, onClearSet, onRemoveSet, onAddSet, onNote, onMenu, onHistory, onNext }) {
+function LiftCard({ item, index, open, live, progress, editing, onEditSet, onToggle, onLog, onClearSet, onRemoveSet, onAddSet, onNote, onMenu, onHistory }) {
   const [noteOpen, setNoteOpen] = useState(!!item.note);
   const done = isItemDone(item);
   const logged = loggedCount(item);
@@ -110,7 +110,6 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
             <div className="result">
               <Verdict point={point} />
               {live && point.next && <div className="small muted" style={{ marginTop: 4 }}>Next time: {point.next.title}</div>}
-              {onNext && <button className="btn block" style={{ marginTop: 12 }} onClick={onNext.go}>Next: {onNext.name}</button>}
             </div>
           )}
           {noteOpen && (
@@ -243,7 +242,6 @@ export function WorkoutScreen({ draft, update, live, onDone, onDiscard, onBack }
         {!live && <button className="btn block" style={{ marginBottom: 12 }} onClick={changeDate}><Icon name="calendar" size={18} /> {formatWeekdayDate(draft.date)}</button>}
         {draft.exStates.length === 0 && <Empty title="No lifts yet">Add one to get going.</Empty>}
         {draft.exStates.map((item, index) => {
-          const nextItem = [...draft.exStates.slice(index + 1), ...draft.exStates.slice(0, index)].find(ex => !isItemDone(ex));
           return (
             <LiftCard
               key={item.id} item={item} index={index} live={live} progress={lifts[index]} open={openId === item.id}
@@ -263,7 +261,6 @@ export function WorkoutScreen({ draft, update, live, onDone, onDiscard, onBack }
               onNote={text => update(d => setNote(d, index, text))}
               onMenu={() => menu(item, index)}
               onHistory={() => open('lift', { exId: item.id })}
-              onNext={live && isItemDone(item) ? (nextItem ? { name: nextItem.name, go: () => focusLift(nextItem.id) } : { name: 'finish up', go: onDone }) : null}
             />
           );
         })}
