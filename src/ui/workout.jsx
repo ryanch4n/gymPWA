@@ -127,12 +127,6 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
               );
             })}
           </div>
-          {done && point && (
-            <div className="result">
-              <Verdict point={point} />
-              {live && point.next && <div className="small muted" style={{ marginTop: 4 }}>Next time: {point.next.title}</div>}
-            </div>
-          )}
           {noteOpen && (
             <div style={{ padding: '4px 16px 14px' }}>
               <input type="text" aria-label={`Note for ${item.name}`} placeholder="Note" value={item.note} onChange={e => onNote(e.target.value)} />

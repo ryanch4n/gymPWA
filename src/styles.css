@@ -252,7 +252,6 @@ button.set-row:active { background: var(--raised); }
 .effort button::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 6px; }
 .effort button:nth-child(1)::before { background: var(--e0); } .effort button:nth-child(2)::before { background: var(--e1); } .effort button:nth-child(3)::before { background: var(--e2); }
 .effort button[aria-checked=true]::before { background: currentColor; }
-.result { margin: 6px 16px 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .dock { flex-shrink: 0; border-top: 1px solid var(--line); background: var(--bg); padding: 8px 12px calc(var(--safe-bottom) + 8px); }
 .dock .idle { display: flex; align-items: center; gap: 6px; }
 .dock .idle span { font-size: 14px; color: var(--muted); padding: 0 6px 0 4px; }
@@ -352,7 +351,6 @@ button.row:active, .lift .toggle:active, button.set-row:active { opacity: .55; t
 .set-row .today .v { animation: settle .26s var(--ease); }
 .stepper .label b { display: inline-block; margin-left: 4px; animation: pop .3s var(--ease); }
 .set-row .today .by { animation: fade .3s .1s backwards; }
-.result { animation: rise .3s var(--ease) backwards; }
 .headline { animation: rise .34s var(--ease) backwards; }
 .dots > * { animation: pop .3s var(--ease) backwards; }
 .dots > :nth-child(2) { animation-delay: .03s; } .dots > :nth-child(3) { animation-delay: .06s; } .dots > :nth-child(4) { animation-delay: .09s; }
