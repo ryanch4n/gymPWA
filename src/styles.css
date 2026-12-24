@@ -15,7 +15,9 @@
      inset at all, start that much lower. */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --top: calc(var(--safe-top) + min(var(--safe-top), 20px) + 8px);
+  --top: calc(var(--safe-top) + 4px);
+  /* The home indicator sits low in the bottom inset, so controls can come closer to it than the full inset. */
+  --bottom: max(calc(var(--safe-bottom) - 12px), 8px);
   --ease: cubic-bezier(.22, .8, .3, 1);
 }
 :root.light {
@@ -70,7 +72,8 @@ svg { display: block; flex-shrink: 0; }
 #root { height: 100%; }
 .app, .page { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--bg); }
 .app > .page { flex: 1; height: auto; }
-.bar { display: flex; align-items: center; gap: 4px; padding: var(--top) 8px 8px 20px; min-height: calc(var(--top) + 60px); flex-shrink: 0; }
+.bar { display: flex; align-items: center; gap: 4px; padding: var(--top) 8px 4px 20px; min-height: calc(var(--top) + 56px); flex-shrink: 0; }
+.bar h1 { line-height: 1.15; }
 .bar h1 { flex: 1; min-width: 0; font-size: 28px; font-weight: 750; letter-spacing: -.01em; }
 .bar.back { padding-left: 4px; }
 .bar.back h1 { font-size: 21px; }
@@ -81,7 +84,7 @@ svg { display: block; flex-shrink: 0; }
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--text); flex-shrink: 0; }
 .icon-btn:active { background: var(--raised); }
 
-.tabs { display: flex; padding: 6px 12px calc(var(--safe-bottom) + 4px); border-top: 1px solid var(--line); background: var(--bg); flex-shrink: 0; }
+.tabs { display: flex; padding: 6px 12px max(calc(var(--bottom) - 4px), 4px); border-top: 1px solid var(--line); background: var(--bg); flex-shrink: 0; }
 .tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; font-size: 13px; color: var(--muted); border-radius: 12px; }
 .tabs button[aria-current] { color: var(--accent); font-weight: 650; }
 
@@ -145,8 +148,8 @@ button.row:active { background: var(--raised); }
 .layer.leaving .sheet { animation: out-down .24s ease-in forwards; }
 .sheet > header { display: flex; align-items: flex-start; gap: 8px; padding: 10px 8px 6px 20px; min-height: 60px; flex-shrink: 0; }
 .sheet > header h2 { flex: 1; min-width: 0; font-size: 20px; padding: 10px 0; }
-.sheet .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 20px calc(var(--safe-bottom) + 20px); }
-.sheet > footer { flex-shrink: 0; padding: 12px 20px calc(var(--safe-bottom) + 12px); border-top: 1px solid var(--line); display: flex; gap: 10px; }
+.sheet .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 20px calc(var(--bottom) + 12px); }
+.sheet > footer { flex-shrink: 0; padding: 12px 20px calc(var(--bottom) + 4px); border-top: 1px solid var(--line); display: flex; gap: 10px; }
 .sheet > footer .btn { flex: 1; }
 .sheet .list { background: var(--raised); }
 .sheet .list > li + li { border-color: var(--line); }
@@ -167,7 +170,7 @@ button.row:active { background: var(--raised); }
 @keyframes out-down { to { transform: translateY(100%); } }
 @keyframes fade { from { opacity: 0; } }
 
-.toasts { position: fixed; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 76px); z-index: 1000; display: grid; gap: 8px; pointer-events: none; }
+.toasts { position: fixed; left: 16px; right: 16px; bottom: calc(var(--bottom) + 68px); z-index: 1000; display: grid; gap: 8px; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 6px 6px 16px; border-radius: 14px; background: var(--raised); color: var(--text); border: 1px solid var(--ghost); font-weight: 550; font-size: 15px; box-shadow: 0 6px 24px rgb(0 0 0 / .3); animation: in-toast .28s var(--ease); }
 .toast span { flex: 1; padding: 6px 0; }
 .toast button { min-height: 44px; padding: 0 14px; font-weight: 700; color: var(--accent); }
@@ -261,7 +264,7 @@ button.set-row:active { background: var(--raised); }
 .effort button::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 6px; }
 .effort button:nth-child(1)::before { background: var(--e0); } .effort button:nth-child(2)::before { background: var(--e1); } .effort button:nth-child(3)::before { background: var(--e2); }
 .effort button[aria-checked=true]::before { background: currentColor; }
-.dock { flex-shrink: 0; border-top: 1px solid var(--line); background: var(--bg); padding: 8px 12px calc(var(--safe-bottom) + 8px); }
+.dock { flex-shrink: 0; border-top: 1px solid var(--line); background: var(--bg); padding: 8px 12px var(--bottom); }
 .dock .idle { display: flex; align-items: center; gap: 6px; }
 .dock .idle span { font-size: 14px; color: var(--muted); padding: 0 6px 0 4px; }
 .dock .idle button { flex: 1; min-height: 44px; border-radius: 12px; background: var(--surface); font-weight: 650; font-size: 15px; text-align: center; }
@@ -313,7 +316,7 @@ button.set-row:active { background: var(--raised); }
   .scroll, .bar, .sheet, .dock > *, .tabs, .toasts { max-width: 620px; margin-inline: auto; width: 100%; }
 }
 /* ---------- Glass bars: content scrolls under the header and the footer ---------- */
-:root { --bar-h: calc(var(--top) + 60px); --tabs-h: calc(58px + var(--safe-bottom)); --glass: color-mix(in srgb, var(--bg) 68%, transparent); }
+:root { --bar-h: calc(var(--top) + 56px); --tabs-h: calc(54px + max(calc(var(--bottom) - 4px), 4px)); --glass: color-mix(in srgb, var(--bg) 68%, transparent); }
 .page { position: relative; }
 .app { position: relative; }
 .bar, .tabs, .page > .scroll ~ * {
@@ -325,7 +328,7 @@ button.set-row:active { background: var(--raised); }
 .bar + .scroll { padding-top: calc(var(--bar-h) + 8px); scroll-padding-top: calc(var(--bar-h) + 8px); }
 .app > .page > .scroll { padding-bottom: calc(var(--tabs-h) + 32px); scroll-padding-bottom: calc(var(--tabs-h) + 16px); }
 .app:has(> .active-bar) > .page > .scroll { padding-bottom: calc(var(--tabs-h) + 100px); }
-.page:has(> .scroll ~ *) > .scroll { padding-bottom: calc(var(--safe-bottom) + 124px); scroll-padding-bottom: calc(var(--safe-bottom) + 100px); }
+.page:has(> .scroll ~ *) > .scroll { padding-bottom: calc(var(--bottom) + 116px); scroll-padding-bottom: calc(var(--bottom) + 92px); }
 .active-bar { position: absolute; left: 0; right: 0; bottom: var(--tabs-h); z-index: 6; margin-inline: auto; max-width: 596px; box-shadow: 0 6px 20px rgb(0 0 0 / .28); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--bg); } }
 

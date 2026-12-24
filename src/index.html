@@ -8,9 +8,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <!-- "default" keeps the page below the status bar. "black-translucent" ran it underneath, where iOS 26 blurs whatever
      is there. iOS reads this once, when the app is added to the Home Screen; for copies installed before the change,
-     --top in the stylesheet keeps text clear of the blurred strip instead. -->
+     the header's own padding starts below the status bar. -->
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#09090b">
+<!-- Tells the browser which canvas to paint behind the page, so a back swipe never shows white in the dark theme. -->
+<meta name="color-scheme" content="dark">
 <title>Gym</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -22,6 +24,8 @@
   var light = t === 'light' || (t !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.className = light ? 'light' : 'dark';
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f5' : '#09090b';
+  document.querySelector('meta[name=color-scheme]').content = light ? 'light' : 'dark';
+  document.documentElement.style.backgroundColor = light ? '#f4f4f5' : '#09090b';
 })();
 </script>
 <style>/*STYLES*/</style>

@@ -114,6 +114,9 @@ function applyTheme(theme) {
   const light = theme === 'light' || (theme !== 'dark' && systemLight.matches);
   document.documentElement.className = light ? 'light' : 'dark';
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f5' : '#09090b';
+  const scheme = document.querySelector('meta[name=color-scheme]');
+  if (scheme) scheme.content = light ? 'light' : 'dark';
+  document.documentElement.style.backgroundColor = light ? '#f4f4f5' : '#09090b';
 }
 
 function App({ initial }) {
