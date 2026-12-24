@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EFFORT_LABELS, REST_PRESETS, getCategoryName, getExercise, formatWeekdayDate, formatDate, todayStr } from '../data.js';
 import { isLoggedSet, hasLoggedExerciseData, getValidSets } from '../stats.js';
-import { getLiveProgress, setLevel, countVerdicts, nextWeight, previousWeight, formatWeight, describeSets } from '../progress.js';
+import { getLiveProgress, countVerdicts, nextWeight, previousWeight, formatWeight, describeSets } from '../progress.js';
 import {
   logSet, clearSet, addSet, liftsDone, removeSet, setNote, addExercise, removeExercise, swapExercise, moveExercise, loggedCount, isItemDone,
   getTemplateChange, getWorkoutMinutes
@@ -16,21 +16,25 @@ const libraryLift = (data, item) => getExercise(data, item.id) || { id: item.id,
 
 // ---------- One set ----------
 
-function SetEditor({ set, index, goalSet, lastSet, progress, onLog, onPreview }) {
+function SetEditor({ set, index, goalSet, lastSet, progress, onLog }) {
   const logged = isLoggedSet(set);
   const [weight, setWeight] = useState(set.weight);
   const [reps, setReps] = useState(logged ? set.reps
     : goalSet && goalSet.weight === set.weight ? goalSet.reps
     : lastSet ? lastSet.reps : progress.rule.restart);
   const [effort, setEffort] = useState(set.effort || 0);
-  // Tell the row above what is dialled in, so it can show the change before the set is logged.
-  useEffect(() => { onPreview({ weight, reps }); }, [weight, reps]);
+  // The change against last time sits beside the number it belongs to, and moves as you dial.
+  const dw = lastSet ? weight - lastSet.weight : 0;
+  const dr = lastSet && !dw && reps > 0 ? reps - lastSet.reps : null;
+  const sign = n => `${n > 0 ? '+' : '−'}${formatWeight(Math.abs(n))}`;
+  const weightNote = dw ? <b className={`num ${dw > 0 ? 't-level' : 't-down'}`}> {sign(dw)}</b> : null;
+  const repsNote = dr == null ? null : <b className={`num ${dr > 0 ? 't-up' : dr < 0 ? 't-down' : 't-same'}`}> {dr ? sign(dr) : 'same'}</b>;
   const step = dir => setWeight(w => (dir > 0 ? nextWeight(progress.ladder, w) : previousWeight(progress.ladder, w)));
   return (
     <div className="editor">
       <div className="steppers">
-        <Stepper label={weight > 0 ? 'Weight, lb' : 'Bodyweight'} value={weight} onChange={setWeight} onStep={step} decimal format={formatWeight} />
-        <Stepper label="Reps" value={reps} onChange={setReps} onStep={dir => setReps(r => Math.max(0, r + dir))} />
+        <Stepper label={weight > 0 ? 'Weight, lb' : 'Bodyweight'} note={weightNote} value={weight} onChange={setWeight} onStep={step} decimal format={formatWeight} />
+        <Stepper label="Reps" note={repsNote} value={reps} onChange={setReps} onStep={dir => setReps(r => Math.max(0, r + dir))} />
       </div>
       <Segmented className="effort" label="Effort" value={effort} onChange={setEffort} options={EFFORT_LABELS.map((label, value) => ({ label, value }))} />
       <button className="btn primary block" disabled={!(reps > 0)} onClick={() => onLog({ weight, reps, effort })}>
@@ -61,12 +65,6 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
   const asks = goal ? goal.sets.map((g, i) => ({ g, set: item.sets[i] })).filter(e => e.g.kind !== 'hold') : [];
   const met = ({ g, set }) => !!set && isLoggedSet(set) && set.weight >= g.weight && set.reps >= g.reps && (g.kind !== 'clean' || !set.effort);
   const hit = asks.length > 0 && asks.every(met);
-  const [preview, setPreview] = useState(null);
-  const previewMove = last => {
-    if (!preview || !last || !(preview.reps > 0)) return null;
-    const weight = preview.weight - last.weight;
-    return { weight, reps: weight ? 0 : preview.reps - last.reps, change: setLevel(preview, rule, ladder) - setLevel(last, rule, ladder) };
-  };
   const bars = <SetBars sets={item.sets} last={reference} rule={rule} ladder={ladder} />;
 
   // Collapsed, a card shows only a result once the lift is finished; goals and counts live inside.
@@ -108,17 +106,17 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
                     aria-label={`Set ${i + 1}, ${isDone ? `logged ${weightLabel(set.weight)} by ${set.reps}` : 'not logged'}. ${last ? `Last time ${weightLabel(last.weight)} by ${last.reps}` : ''}`}>
                     <span className={`idx num${isDone ? ` e${set.effort || 0}` : ''}`}>{i + 1}</span>
                     <span className="last num">{last ? `${weightLabel(last.weight)} × ${last.reps}` : 'None'}</span>
-                    <span className="today num">{active === i ? null : isDone ? `${weightLabel(set.weight)} × ${set.reps}` : (() => {
+                    <span className="today num">{active === i ? null : isDone ? <>{weightLabel(set.weight)} × {set.reps}{point && <span className="by"><Delta move={point.perSet[i]} /></span>}</> : (() => {
                       // An open slot shows what to aim for: the reps to beat are green, the ones to match are grey.
                       const g = live && goal && goal.sets[i];
                       if (!g) return <span className="muted">{set.weight > 0 ? `${formatWeight(set.weight)} ×` : ''}</span>;
                       return <span className="aim">{weightLabel(g.weight)} × <span className={g.kind === 'hold' ? '' : g.kind === 'level' ? 't-level' : 't-up'}>{g.reps}</span></span>;
                     })()}</span>
-                    <span className="delta num">{active === i && <Delta move={previewMove(last)} />}{active !== i && isDone && point && <Delta move={point.perSet[i]} />}{active !== i && isDone && <span className={`effort-word e-text${set.effort || 0}`}>{EFFORT_LABELS[set.effort || 0]}</span>}</span>
+                    <span className="delta num">{active !== i && isDone && <span className={`effort-word e-text${set.effort || 0}`}>{EFFORT_LABELS[set.effort || 0]}</span>}</span>
                   </button>
                   {active === i && (
                     <SetEditor key={`${set.id}-${set.weight}`} set={set} index={i} goalSet={goal && goal.sets[i]} lastSet={last} progress={progress}
-                      onLog={values => onLog(i, values)} onPreview={setPreview} />
+                      onLog={values => onLog(i, values)} />
                   )}
                 </div>
               );

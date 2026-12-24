@@ -124,12 +124,12 @@ export function Switch({ label, checked, onChange }) {
 
 // − value + with a field in the middle to type into. `onStep` decides what a press means, so weights can follow the
 // machine's own stack.
-export function Stepper({ label, value, onChange, onStep, decimal = false, format = String }) {
+export function Stepper({ label, note = null, value, onChange, onStep, decimal = false, format = String }) {
   const [draft, setDraft] = useState(null);
   const shown = draft != null ? draft : format(value);
   return (
     <div className={`stepper${shown.length > 4 ? ' long' : ''}`}>
-      <span className="label" aria-hidden="true">{label}</span>
+      <span className="label"><span aria-hidden="true">{label}</span>{note}</span>
       <div className="value">
         <button aria-label={`Less ${label.toLowerCase()}`} onClick={() => { setDraft(null); onStep(-1); }}><Icon name="minus" /></button>
         <input
