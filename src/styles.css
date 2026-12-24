@@ -4,7 +4,7 @@
   color-scheme: dark;
   --bg: #09090b; --surface: #18181b; --raised: #27272a; --button: #27272a; --line: #27272a;
   --text: #fafafa; --muted: #a1a1aa;
-  --chalk: #d4d4d8; --ghost: #3f3f46; --bar: #52525b;
+  --chalk: #d4d4d8; --ghost: #3f3f46; --bar: #52525b; --same-bar: #e4e4e7;
   --up: #22c55e; --down: #f87171; --down-mark: #ef4444; --level: #facc15; --level-mark: #facc15; --danger: #f87171;
   --level-wash: rgb(250 204 21 / .12);
   --accent: #60a5fa; --primary: #2563eb; --on-primary: #ffffff;
@@ -22,7 +22,7 @@
   color-scheme: light;
   --bg: #f4f4f5; --surface: #ffffff; --raised: #f4f4f5; --button: #e4e4e7; --line: #e4e4e7;
   --text: #09090b; --muted: #52525b;
-  --chalk: #52525b; --ghost: #d4d4d8; --bar: #a1a1aa;
+  --chalk: #52525b; --ghost: #d4d4d8; --bar: #a1a1aa; --same-bar: #3f3f46;
   --up: #15803d; --down: #b91c1c; --down-mark: #dc2626; --level: #854d0e; --level-mark: #eab308; --danger: #b91c1c;
   --level-wash: rgb(234 179 8 / .18);
   --accent: #2563eb; --primary: #2563eb; --on-primary: #ffffff;

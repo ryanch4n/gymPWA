@@ -40,7 +40,7 @@ export function SetBars({ sets = [], last = [], rule, ladder, width = 9, height 
           return ref ? <rect key={i} x={x + 0.75} y={y(ref.reps) + 0.75} width={width - 1.5} height={height - y(ref.reps) - 1.5} rx={r} fill="none" stroke="var(--ghost)" strokeWidth="1.5" /> : <rect key={i} x={x} y={height - 2} width={width} height="2" fill="var(--ghost)" />;
         }
         const gained = ref ? setLevel(set, rule, ladder) - setLevel(ref, rule, ladder) : 0;
-        const tone = gained > 1e-6 ? (set.weight > ref.weight ? 'var(--level-mark)' : 'var(--up)') : gained < -1e-6 ? 'var(--down-mark)' : 'var(--bar)';
+        const tone = gained > 1e-6 ? (set.weight > ref.weight ? 'var(--level-mark)' : 'var(--up)') : gained < -1e-6 ? 'var(--down-mark)' : 'var(--same-bar)';
         return col(x, y(set.reps), tone, 1, i);
       })}
     </svg>
