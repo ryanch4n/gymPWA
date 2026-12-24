@@ -4,19 +4,19 @@ import { setLevel, formatWeight, describeSets } from '../progress.js';
 import { formatMonthDay } from '../data.js';
 import { Segmented, Verdict } from './core.jsx';
 
-// One column per set, as tall as its reps on the way to the target.
-//   chalk  — reps you did
-//   green  — what this set gained since last time (the whole column when it moved to a heavier weight)
-//   hollow — what it lost, or what is still to come
-//   gold   — a cap on sets that reached the target
-// `goal` draws next time's plan instead: the reps to keep in chalk, the reps to add as a green outline.
+// One column per set, as tall as its reps on the way to the target. The change is what stands out:
+//   grey   — what you matched from last time (kept quiet on purpose)
+//   green  — reps this set gained (the whole column when it moved to a heavier weight and came out ahead)
+//   red    — reps this set lost
+//   yellow — a cap on sets that reached the target
+// `goal` draws next time's plan instead: the reps to keep in grey, the reps to add as a green outline.
 export function SetBars({ sets = [], last = [], rule, ladder, width = 9, height = 34, goal = null, label }) {
   const n = Math.max(sets.length, last.length, goal ? goal.length : 0);
   if (!n) return null;
   const gap = Math.max(3, Math.round(width / 3));
   const y = reps => height - Math.max(2, (Math.min(reps, rule.target) / rule.target) * (height - 1));
   const describe = label || (goal ? `Plan: ${describeSets(goal)}` : sets.some(s => s && s.reps) ? `Sets: ${describeSets(sets.filter(Boolean))}` : `Last time: ${describeSets(last)}`);
-  const r = Math.min(4, width / 3);
+  const r = Math.min(3, width / 3);
   return (
     <svg className="bars" width={n * width + (n - 1) * gap} height={height} role="img" aria-label={describe}>
       {Array.from({ length: n }, (_, i) => {
@@ -29,7 +29,7 @@ export function SetBars({ sets = [], last = [], rule, ladder, width = 9, height 
           return (
             <g key={i}>
               <rect x={x + 0.75} y={y(g.reps) + 0.75} width={width - 1.5} height={height - y(g.reps) - 1.5} rx={r} fill="none" stroke={g.kind === 'level' ? 'var(--level-mark)' : g.kind === 'up' ? 'var(--up)' : 'none'} strokeWidth="1.5" />
-              {keep > 0 && <rect x={x} y={y(keep)} width={width} height={height - y(keep)} rx={r} fill="var(--chalk)" />}
+              {keep > 0 && <rect x={x} y={y(keep)} width={width} height={height - y(keep)} rx={r} fill="var(--bar)" />}
             </g>
           );
         }
@@ -40,10 +40,11 @@ export function SetBars({ sets = [], last = [], rule, ladder, width = 9, height 
         const moved = ref && set.weight !== ref.weight;
         const top = y(set.reps);
         const from = ref && !moved ? y(ref.reps) : null;
+        const whole = moved ? (gained > 0 ? 'var(--up)' : gained < 0 ? 'var(--down-mark)' : 'var(--bar)') : 'var(--bar)';
         return (
           <g key={i}>
-            {from != null && from < top && <rect x={x + 0.75} y={from + 0.75} width={width - 1.5} height={height - from - 1.5} rx={r} fill="none" stroke="var(--down)" strokeWidth="1.5" />}
-            <rect x={x} y={top} width={width} height={height - top} rx={r} fill={moved && gained > 0 ? 'var(--up)' : 'var(--chalk)'} />
+            {from != null && from < top - 0.1 && <rect x={x} y={from} width={width} height={Math.max(3, top - from - 1)} rx={Math.min(r, 2)} fill="var(--down-mark)" />}
+            <rect x={x} y={top} width={width} height={height - top} rx={r} fill={whole} />
             {from != null && from > top + 0.1 && <rect x={x} y={top} width={width} height={Math.max(3, from - top)} rx={Math.min(r, 2)} fill="var(--up)" />}
             {set.reps >= rule.target && <rect x={x} y={0} width={width} height="4" rx="2" fill="var(--level-mark)" />}
           </g>
@@ -53,21 +54,21 @@ export function SetBars({ sets = [], last = [], rule, ladder, width = 9, height 
   );
 }
 
-// Level over the last sessions. The end dot takes the colour of the latest verdict.
-export function Spark({ points, width = 64, height = 28 }) {
-  const shown = points.slice(-8);
-  if (shown.length < 2) return <svg width={width} height={height} aria-hidden="true" />;
+const DOT_COLOR = p => (p.leveled ? 'var(--level-mark)' : p.status === 'up' ? 'var(--up)' : p.status === 'down' ? 'var(--down-mark)' : 'var(--bar)');
+
+// Level over the last sessions, one dot each: green went up, red went down, grey held, yellow leveled up.
+export function Spark({ points, width = 84, height = 28 }) {
+  const shown = points.slice(-9);
+  if (!shown.length) return <svg width={width} height={height} aria-hidden="true" />;
   const v = shown.map(p => p.level);
   const min = Math.min(...v);
   const span = Math.max(...v) - min || 1;
-  const x = i => 5 + (i / (shown.length - 1)) * (width - 10);
+  const x = i => (shown.length === 1 ? width - 6 : 5 + (i / (shown.length - 1)) * (width - 10));
   const y = val => height - 5 - ((val - min) / span) * (height - 10);
-  const last = shown[shown.length - 1];
-  const color = last.leveled ? 'var(--level-mark)' : last.status === 'up' ? 'var(--up)' : last.status === 'down' ? 'var(--down)' : 'var(--muted)';
   return (
     <svg width={width} height={height} aria-hidden="true">
-      <path d={shown.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.level).toFixed(1)}`).join('')} fill="none" stroke="var(--ghost)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(shown.length - 1)} cy={y(last.level)} r="4" fill={color} />
+      <path d={shown.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.level).toFixed(1)}`).join('')} fill="none" stroke="var(--ghost)" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      {shown.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.level)} r="3" fill={DOT_COLOR(p)} />)}
     </svg>
   );
 }
@@ -153,12 +154,11 @@ export function LiftChart({ history }) {
           </g>
         ))}
         <line x1={x(active)} x2={x(active)} y1={14} y2={H - 26} stroke="var(--muted)" strokeWidth="1" />
-        <path d={shown.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)},${y(m.get(p)).toFixed(1)}`).join('')} fill="none" stroke="var(--chalk)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={shown.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)},${y(m.get(p)).toFixed(1)}`).join('')} fill="none" stroke="var(--bar)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         {shown.map((p, i) => {
-          const leveled = metric === 'level' && p.leveled;
           return (
             <circle key={p.date + p.catId} cx={x(p)} cy={y(m.get(p))} r={i === index ? 6 : shown.length > 24 ? 3 : 4}
-              fill={leveled ? 'var(--level-mark)' : 'var(--chalk)'} stroke="var(--surface)" strokeWidth="2" />
+              fill={metric === 'level' ? DOT_COLOR(p) : 'var(--chalk)'} stroke="var(--surface)" strokeWidth="2" />
           );
         })}
         <text x={left + 4} y={H - 6}>{formatMonthDay(shown[0].date)}</text>
@@ -167,7 +167,7 @@ export function LiftChart({ history }) {
       {metric === 'level' && (
         <p className="small muted" style={{ marginTop: 8 }}>
           Level is your weight plus how far your reps are toward the next one, averaged over your sets. An extra rep on any set moves it.
-          {shown.some(p => p.leveled) && <> <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 5, background: 'var(--level-mark)', margin: '0 3px' }} />Gold dots are sessions where you leveled up.</>}
+          {' '}Dots are <span className="t-up strong">green</span> when you went up, <span className="t-down strong">red</span> when you went down and <span className="t-level strong">yellow</span> when you leveled up.
         </p>
       )}
     </div>

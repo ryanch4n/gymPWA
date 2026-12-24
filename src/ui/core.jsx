@@ -35,8 +35,8 @@ export function Verdict({ point, detail = true }) {
   if (!point) return null;
   const key = verdictKey(point);
   return (
-    <span className="verdict">
-      <span className={`t-${key}`}><Icon name={VERDICT_ICON[key]} /></span>
+    <span className={`verdict t-${key}`}>
+      <Icon name={VERDICT_ICON[key]} />
       <span>{STATUS_LABEL[key]}{detail && point.detail ? <em>, {point.detail}</em> : null}</span>
     </span>
   );

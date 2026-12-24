@@ -10,11 +10,10 @@
      is there. iOS reads this once, when the app is added to the Home Screen; for copies installed before the change,
      --top in the stylesheet keeps text clear of the blurred strip instead. -->
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#1c1b19">
+<meta name="theme-color" content="#09090b">
 <title>Gym</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <script>
 // Theme before first paint, so a light phone never flashes dark.
 (function () {
@@ -22,7 +21,7 @@
   try { t = localStorage.getItem('gym_theme') || 'system'; } catch (e) {}
   var light = t === 'light' || (t !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.className = light ? 'light' : 'dark';
-  document.querySelector('meta[name=theme-color]').content = light ? '#e9ebe6' : '#1c1b19';
+  document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f5' : '#09090b';
 })();
 </script>
 <style>/*STYLES*/</style>

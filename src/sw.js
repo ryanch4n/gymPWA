@@ -4,7 +4,7 @@
 // cache; when a new one is published the browser fetches it in the background and the app offers to reload.
 const BUILD = '@@BUILD@@';
 const CACHE = `gym-${BUILD}`;
-const SHELL = ['./manifest.json', './archivo.woff2', './icon-192.png'];
+const SHELL = ['./manifest.json', './icon-192.png'];
 const fresh = url => new Request(url, { cache: 'reload' });
 
 self.addEventListener('install', e => {

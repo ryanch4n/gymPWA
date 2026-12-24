@@ -93,10 +93,10 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
                 <div key={set.id}>
                   <button className={`set-row${isDone ? ' done' : ''}`} onClick={() => onEditSet(i)} aria-expanded={active === i}
                     aria-label={`Set ${i + 1}, ${isDone ? `logged ${weightLabel(set.weight)} by ${set.reps}` : 'not logged'}. ${last ? `Last time ${weightLabel(last.weight)} by ${last.reps}` : ''}`}>
-                    <span className="idx num">{i + 1}</span>
+                    <span className={`idx num${isDone ? ` e${set.effort || 0}` : ''}`}>{i + 1}</span>
                     <span className="last num">{last ? `${weightLabel(last.weight)} × ${last.reps}` : 'None'}</span>
                     <span className="today num">{isDone ? `${weightLabel(set.weight)} × ${set.reps}` : <span className="muted">{set.weight > 0 ? `${formatWeight(set.weight)} ×` : ''}</span>}</span>
-                    <span className="delta num">{isDone && point && <Delta move={point.perSet[i]} />}</span>
+                    <span className="delta num">{isDone && point && <Delta move={point.perSet[i]} />}{isDone && <span className={`effort-word e-text${set.effort || 0}`}>{EFFORT_LABELS[set.effort || 0]}</span>}</span>
                   </button>
                   {active === i && (
                     <SetEditor key={`${set.id}-${set.weight}`} set={set} index={i} goalSet={goal && goal.sets[i]} lastSet={last} progress={progress}

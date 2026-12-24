@@ -1,11 +1,10 @@
 // Builds the app into the files GitHub Pages serves from the repo root:
 //   index.html                    everything in one file, so a phone can never run mismatched pieces
 //   sw.js                         stamped with a hash of the build, which is what tells phones to update
-//   archivo.woff2                 the typeface
 // Run `npm run build` after changing anything in src/, and commit the result. `npm test` fails if it is stale.
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const at = p => fileURLToPath(new URL(p, import.meta.url));
@@ -31,5 +30,4 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(at(name), text);
     console.log(`${name}  ${(Buffer.byteLength(text) / 1024).toFixed(0)} KB`);
   });
-  copyFileSync(at('node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2'), at('archivo.woff2'));
 }

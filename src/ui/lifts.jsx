@@ -10,17 +10,19 @@ import { LiftChart, SetBars, Spark } from './charts.jsx';
 
 const matches = (ex, query) => !normalizeName(query) || normalizeName(ex.name).includes(normalizeName(query));
 
-function LiftRow({ ex, onClick, right }) {
+export function LiftRow({ ex, onClick, right }) {
   const { data } = useApp();
   const p = getProgress(data, ex);
+  const tone = !p.goal ? '' : p.goal.stage === 'level' ? ' t-level strong' : p.stuck ? ' t-down' : '';
   return (
     <button className="row" onClick={onClick}>
+      {right || <Spark points={p.points} />}
       <span className="grow">
         <span className="strong clip" style={{ display: 'block' }}>{ex.name}</span>
-        <span className="small muted clip" style={{ display: 'block' }}>{p.last ? describeSets(p.last.sets) : 'Not logged yet'}</span>
-        {p.goal && <span className={`small${p.goal.stage === 'level' ? ' t-level strong' : ''}`} style={{ display: 'block' }}>{p.goal.short}</span>}
+        <span className="small muted clip" style={{ display: 'block' }}>{p.last ? `Last ${describeSets(p.last.sets)}` : 'Not logged yet'}</span>
+        {p.goal && <span className={`small${tone}`} style={{ display: 'block' }}>{p.stuck ? `Stuck ${p.sinceGain} sessions. ` : ''}{p.goal.short}</span>}
       </span>
-      {right || <Spark points={p.points} />}
+      <span className="muted"><Icon name="chevron-right" size={18} /></span>
     </button>
   );
 }

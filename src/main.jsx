@@ -14,7 +14,7 @@ import { buildCoachPrompt } from './coach.js';
 import { AppProvider, useApp, Icon, ConfirmSheet, MenuSheet, useTick, formatClock, count } from './ui/core.jsx';
 import { useLayers, Layer } from './ui/layers.jsx';
 import { loadRest, storeRest, announceRestOver, useWakeLock } from './ui/timer.js';
-import { TodayPage } from './ui/today.jsx';
+import { TodayPage, CategoryPage } from './ui/today.jsx';
 import { LiftsPage, LiftPage, EditLiftSheet, PickerSheet, OrderPage } from './ui/lifts.jsx';
 import { HistoryPage, CardioSheet } from './ui/history.jsx';
 import { SettingsPage, CoachSheet } from './ui/settings.jsx';
@@ -33,6 +33,7 @@ const LAYERS = {
   date: { sheet: true, view: DateSheet },
   coach: { sheet: true, view: CoachSheet },
   settings: { view: SettingsPage },
+  category: { view: CategoryPage },
   lift: { view: LiftPage },
   review: { view: ReviewPage },
   order: { view: OrderPage },
@@ -95,13 +96,13 @@ function ActiveBar() {
   );
 }
 
-const TABS = [{ id: 'today', label: 'Today', icon: 'house' }, { id: 'lifts', label: 'Lifts', icon: 'dumbbell' }, { id: 'history', label: 'History', icon: 'calendar' }];
+const TABS = [{ id: 'today', label: 'Home', icon: 'house' }, { id: 'lifts', label: 'Lifts', icon: 'dumbbell' }, { id: 'history', label: 'History', icon: 'calendar' }];
 
 const systemLight = matchMedia('(prefers-color-scheme: light)');
 function applyTheme(theme) {
   const light = theme === 'light' || (theme !== 'dark' && systemLight.matches);
   document.documentElement.className = light ? 'light' : 'dark';
-  document.querySelector('meta[name=theme-color]').content = light ? '#e9ebe6' : '#1c1b19';
+  document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f5' : '#09090b';
 }
 
 function App({ initial }) {

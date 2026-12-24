@@ -1,33 +1,13 @@
-import { useMemo, useState } from 'react';
-import { CATEGORIES, addDays, todayStr, getCategoryName, getTemplateExercises, formatRelativeDay, formatWeekdayDate, countSessions } from '../data.js';
+import { useMemo } from 'react';
+import { CATEGORIES, addDays, todayStr, getCategoryName, getTemplateExercises, getWorkoutDates, formatRelativeDay, formatWeekdayDate, countSessions } from '../data.js';
 import { getDays, weekdayIndex } from '../stats.js';
-import { STALL_SESSIONS, getNextUp, getProgress, getStanding, getWorkoutReview } from '../progress.js';
+import { STALL_SESSIONS, getNextUp, getStanding } from '../progress.js';
 import { loggedCount } from '../workout.js';
-import { useApp, Page, Icon, IconButton, Swatch, count } from './core.jsx';
+import { useApp, Page, Icon, IconButton, Swatch, Empty, count } from './core.jsx';
+import { LiftRow } from './lifts.jsx';
+import { WorkoutRow } from './history.jsx';
 
 const BACKUP_EVERY = 21; // days between reminders to save a copy
-
-function Plan({ catId }) {
-  const { data } = useApp();
-  const lifts = getTemplateExercises(data, catId);
-  if (!lifts.length) return <p className="muted" style={{ margin: '10px 0 16px' }}>No lifts in this workout yet. You can add them as you go.</p>;
-  return (
-    <ul className="plan">
-      {lifts.map(ex => {
-        const { goal } = getProgress(data, ex);
-        const level = goal && goal.stage === 'level';
-        return (
-          <li key={ex.id}>
-            <span className="clip" style={{ flex: 1 }}>{ex.name}</span>
-            <span className={`small ${level ? 't-level strong' : 'muted'}`} style={{ display: 'flex', gap: 5, alignItems: 'center', whiteSpace: 'nowrap' }}>
-              {level && <Icon name="level" size={15} />}{goal ? goal.short : 'First time'}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 function Week({ today }) {
   const { data, showDay } = useApp();
@@ -54,12 +34,10 @@ function Week({ today }) {
 }
 
 export function TodayPage() {
-  const { data, draft, open, startWorkout, openWorkout, openLifts, exportBackup } = useApp();
+  const { data, draft, open, openWorkout, openLifts, exportBackup } = useApp();
   const today = todayStr();
   const next = useMemo(() => getNextUp(data, today), [data, today]);
   const standing = useMemo(() => getStanding(data, { today }), [data, today]);
-  const [choice, setChoice] = useState(null);
-  const catId = choice || (next && next.catId) || CATEGORIES[0].id;
   const doneToday = (getDays(data, today, today).get(today) || { workouts: [] }).workouts;
   const lastDone = useMemo(() => {
     const map = {};
@@ -72,63 +50,72 @@ export function TodayPage() {
   const backupDue = sessions >= 10 && (backupAge == null || backupAge >= BACKUP_EVERY);
 
   const g = standing.groups;
-  const cells = [['Leveled up', g.level.length, 'level'], ['Up', g.up.length, 'up'], ['Held', g.same.length + g.first.length, 'same'], ['Down', g.down.length, 'down']];
+  const up = g.level.length + g.up.length;
+  const held = g.same.length + g.first.length;
+  const down = g.down.length;
 
   return (
-    <Page title="Today" sub={formatWeekdayDate(today)} right={<IconButton icon="settings" label="Settings" onClick={() => open('settings')} />}>
-      {doneToday.length > 0 && (
-        <ul className="list" style={{ marginBottom: 12 }}>
-          {doneToday.map(w => {
-            const { entries, counts } = getWorkoutReview(data, w.catId, today);
-            return (
-              <li key={w.catId}><button className="row" onClick={() => open('review', { catId: w.catId, date: today })}>
-                <Swatch catId={w.catId} />
-                <span className="grow"><span className="strong" style={{ display: 'block' }}>{getCategoryName(w.catId)} is done</span>
-                  <span className="small muted">{counts.gained ? `${counts.gained} of ${count(entries.length, 'lift')} moved up` : count(entries.length, 'lift')}</span></span>
-                <Icon name="chevron-right" size={18} />
-              </button></li>
-            );
-          })}
-        </ul>
-      )}
-
-      {draft ? (
-        <section className="card next">
+    <Page title="Home" sub={formatWeekdayDate(today)} right={<IconButton icon="settings" label="Settings" onClick={() => open('settings')} />}>
+      {draft && (
+        <section className="card next" style={{ marginBottom: 12 }}>
           <p className="small muted">In progress{draft.date !== today ? `, from ${formatWeekdayDate(draft.date)}` : ''}</p>
           <h2>{getCategoryName(draft.catId)}</h2>
           <p className="muted" style={{ margin: '6px 0 16px' }}>{draft.exStates.reduce((n, ex) => n + loggedCount(ex), 0)} of {count(draft.exStates.reduce((n, ex) => n + ex.sets.length, 0), 'set')} logged</p>
           <button className="btn primary block" onClick={openWorkout}><Icon name="play" size={18} /> Resume workout</button>
         </section>
-      ) : (
-        <>
-          <section className="card next">
-            <p className="small muted">{!choice || choice === (next && next.catId) ? 'Next up' : 'Workout'}{lastDone[catId] ? `, last done ${formatRelativeDay(lastDone[catId])}` : ''}</p>
-            <h2>{getCategoryName(catId)}</h2>
-            <Plan catId={catId} />
-            <button className="btn primary block" onClick={() => startWorkout(catId)}><Icon name="play" size={18} /> Start {getCategoryName(catId)}</button>
-          </section>
-          <div className="chips" style={{ marginTop: 10 }} role="group" aria-label="Choose a workout">
-            {CATEGORIES.map(c => <button key={c.id} className="chip" aria-pressed={c.id === catId} onClick={() => setChoice(c.id)}>{c.name}</button>)}
-            <button className="chip" onClick={() => open('cardio', {})}><Icon name="activity" size={18} /> Treadmill</button>
-          </div>
-        </>
       )}
 
-      <section className="section"><header><h2>This week</h2></header><Week today={today} /></section>
+      <section className="section" style={{ marginTop: 8 }}>
+        <header><h2>Workouts</h2></header>
+        <ul className="list">
+          {CATEGORIES.map(c => {
+            const done = doneToday.some(w => w.catId === c.id);
+            const lifts = getTemplateExercises(data, c.id).length;
+            return (
+              <li key={c.id}><button className="row" onClick={() => open('category', { catId: c.id })}>
+                <Swatch catId={c.id} size={40} />
+                <span className="grow">
+                  <span className="strong" style={{ display: 'block', fontSize: 17 }}>{c.name}
+                    {!draft && !done && next && next.catId === c.id && <span className="tag next-up">Next up</span>}
+                    {done && <span className="tag" style={{ marginLeft: 8, color: 'var(--up)' }}>Done today</span>}
+                  </span>
+                  <span className="small muted" style={{ display: 'block' }}>{lastDone[c.id] ? `Last done ${formatRelativeDay(lastDone[c.id])}` : 'Not done yet'}, {count(lifts, 'lift')}</span>
+                </span>
+                <span className="muted"><Icon name="chevron-right" size={18} /></span>
+              </button></li>
+            );
+          })}
+          <li><button className="row" onClick={() => open('cardio', {})}>
+            <Swatch size={40} />
+            <span className="grow"><span className="strong" style={{ display: 'block', fontSize: 17 }}>Treadmill</span><span className="small muted">Log a session</span></span>
+            <span style={{ color: 'var(--accent)' }}><Icon name="plus" size={20} /></span>
+          </button></li>
+        </ul>
+      </section>
 
       {standing.lifts.length > 0 && (
         <section className="section">
-          <header><h2>How your lifts are moving</h2><span className="small muted" style={{ whiteSpace: 'nowrap' }}>30 days</span></header>
+          <header><h2>Last 30 days</h2></header>
           <div className="card">
+            <div className="moving" aria-hidden="true">
+              {up > 0 && <i style={{ flex: up, background: 'var(--up)' }} />}
+              {held > 0 && <i style={{ flex: held, background: 'var(--bar)' }} />}
+              {down > 0 && <i style={{ flex: down, background: 'var(--down-mark)' }} />}
+            </div>
             <div className="standing">
-              {cells.map(([label, n, key]) => <div key={key}><b className={`num t-${n ? key : 'same'}`}>{n}</b><span className="small muted">{label}</span></div>)}
+              <div><b className={`num ${g.level.length ? 't-level' : 'muted'}`}>{g.level.length}</b><span className="small muted">Leveled up</span></div>
+              <div><b className={`num ${g.up.length ? 't-up' : 'muted'}`}>{g.up.length}▲</b><span className="small muted">Up</span></div>
+              <div><b className="num muted">{held}━</b><span className="small muted">Held</span></div>
+              <div><b className={`num ${down ? 't-down' : 'muted'}`}>{down}▼</b><span className="small muted">Down</span></div>
             </div>
             {standing.stuck.length > 0 && (
-              <button className="link" style={{ marginTop: 8, padding: 0 }} onClick={() => openLifts('stuck')}>{count(standing.stuck.length, 'lift')} stuck for {STALL_SESSIONS} sessions or more</button>
+              <button className="link" style={{ marginTop: 8, padding: 0, color: 'var(--e2)' }} onClick={() => openLifts('stuck')}>{count(standing.stuck.length, 'lift')} stuck for {STALL_SESSIONS} sessions or more</button>
             )}
           </div>
         </section>
       )}
+
+      <section className="section"><header><h2>This week</h2></header><Week today={today} /></section>
 
       {backupDue && (
         <section className="section">
@@ -137,6 +124,44 @@ export function TodayPage() {
             <p className="small muted" style={{ margin: '4px 0 12px' }}>Your {count(sessions, 'session')} live only on this phone. Removing the app deletes them.</p>
             <button className="btn compact" onClick={exportBackup}><Icon name="upload" size={18} /> Save a backup</button>
           </div>
+        </section>
+      )}
+    </Page>
+  );
+}
+
+// One workout: its lifts with where each is heading, a Start button, and every time you have done it.
+export function CategoryPage({ catId }) {
+  const { data, draft, open, close, startWorkout, openWorkout, openCoach } = useApp();
+  const lifts = getTemplateExercises(data, catId);
+  const dates = getWorkoutDates(data, catId);
+  const name = getCategoryName(catId);
+  const mine = draft && draft.catId === catId;
+  return (
+    <Page title={name} onBack={() => close()}
+      right={<IconButton icon="ellipsis-vertical" label="Workout options" onClick={() => open('menu', {
+        title: `${name} workout`,
+        items: [
+          { icon: 'edit', label: 'Edit lifts and order', onClick: () => open('order', { catId }) },
+          { icon: 'sparkles', label: 'Coach prompt', note: 'Your history as text, to paste into a chat', onClick: () => openCoach(catId) }
+        ]
+      })} />}
+      footer={<div className="dock">
+        {draft
+          ? <button className="btn primary block" onClick={() => close(1, openWorkout)}><Icon name="play" size={18} /> Resume {mine ? name : getCategoryName(draft.catId)}</button>
+          : <button className="btn primary block" onClick={() => close(1, () => startWorkout(catId))}><Icon name="play" size={18} /> Start {name}</button>}
+      </div>}
+    >
+      <section className="section" style={{ marginTop: 8 }}>
+        <header><h2>Lifts</h2><button className="link" style={{ margin: '-12px 0', minWidth: 44, textAlign: 'right' }} onClick={() => open('order', { catId })}>Edit</button></header>
+        {lifts.length > 0
+          ? <ul className="list">{lifts.map(ex => <li key={ex.id}><LiftRow ex={ex} onClick={() => open('lift', { exId: ex.id })} /></li>)}</ul>
+          : <Empty title="No lifts yet">Add them here, or as you go once you start.</Empty>}
+      </section>
+      {dates.length > 0 && (
+        <section className="section">
+          <header><h2>Workouts</h2><span className="small muted">{count(dates.length, 'time')}</span></header>
+          <ul className="list">{dates.slice(0, 40).map(date => <li key={date}><WorkoutRow catId={catId} date={date} plain /></li>)}</ul>
         </section>
       )}
     </Page>

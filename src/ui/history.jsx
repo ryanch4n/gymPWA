@@ -7,23 +7,26 @@ import { useApp, Page, Sheet, Icon, IconButton, Swatch, Empty, count } from './c
 
 const monthName = m => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 const shift = (m, n) => (n > 0 ? addDays(`${m}-01`, 31) : addDays(`${m}-01`, -1)).slice(0, 7);
-const DOT = { level: 'var(--level-mark)', up: 'var(--up)', first: 'var(--ghost)', same: 'var(--ghost)', down: 'var(--down)' };
+const DOT = { level: 'var(--level-mark)', up: 'var(--up)', first: 'var(--bar)', same: 'var(--bar)', down: 'var(--down-mark)' };
 
-function WorkoutRow({ catId, date }) {
+export function WorkoutRow({ catId, date, plain = false }) {
   const { data, open } = useApp();
   const { entries, counts } = getWorkoutReview(data, catId, date);
   const minutes = getWorkoutMinutes(data, catId, date);
-  const words = [counts.gained && `${counts.gained} up`, (counts.same + counts.first) && `${counts.same + counts.first} held`, counts.down && `${counts.down} down`].filter(Boolean).join(', ');
   return (
     <button className="row" onClick={() => open('review', { catId, date })}>
-      <Swatch catId={catId} />
+      {!plain && <Swatch catId={catId} />}
       <span className="grow">
-        <span className="strong" style={{ display: 'block' }}>{getCategoryName(catId)}</span>
-        <span className="small muted clip" style={{ display: 'block' }}>{formatWeekdayDate(date)}, {count(entries.length, 'lift')}{minutes ? `, ${minutes} min` : ''}</span>
+        <span className="strong" style={{ display: 'block' }}>{plain ? formatWeekdayDate(date) : getCategoryName(catId)}</span>
+        <span className="small muted clip" style={{ display: 'block' }}>{plain ? '' : `${formatWeekdayDate(date)}, `}{count(entries.length, 'lift')}{minutes ? `, ${minutes} min` : ''}</span>
       </span>
       <span style={{ display: 'grid', gap: 5, justifyItems: 'end' }}>
         <span className="dots" aria-hidden="true">{sortedVerdicts(entries.map(e => e.point)).map((k, i) => <span key={i} style={{ width: 9, height: 9, borderRadius: 5, background: DOT[k] }} />)}</span>
-        <span className="tiny muted">{words}</span>
+        <span className="tiny strong" style={{ display: 'flex', gap: 8 }}>
+          {counts.gained > 0 && <span className="t-up">{counts.gained}▲</span>}
+          {counts.same + counts.first > 0 && <span className="muted">{counts.same + counts.first}━</span>}
+          {counts.down > 0 && <span className="t-down">{counts.down}▼</span>}
+        </span>
       </span>
     </button>
   );

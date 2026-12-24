@@ -15,7 +15,7 @@ rep on any set raises it. The chart, the Up / Held / Down verdicts and the next 
 
 ```
 npm install
-npm run build   # src/ -> index.html, sw.js, archivo.woff2
+npm run build   # src/ -> index.html, sw.js
 npm test
 ```
 
