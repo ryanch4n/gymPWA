@@ -136,7 +136,7 @@ export function LiftPage({ exId }) {
                     ]
                   })}>
                     <span className="grow">
-                      <span className="small muted" style={{ display: 'block' }}>{formatDate(p.date)}{several ? `, ${getCategoryName(p.catId)}` : ''}</span>
+                      <span className="small muted" style={{ display: 'block' }}>{formatDate(p.date)}{several ? `, ${getCategoryName(p.catId)}` : ''}{p.session && p.session.order > 0 ? <span className="ord num">#{p.session.order}</span> : null}</span>
                       <span className="strong num" style={{ display: 'block' }}>{describeSets(p.sets)}</span>
                       <Verdict point={p} />
                       {p.session.note && <span className="small muted" style={{ display: 'block' }}>{p.session.note}</span>}

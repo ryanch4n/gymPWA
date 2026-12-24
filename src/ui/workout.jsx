@@ -1,4 +1,5 @@
 // The workout screen (live, or editing a saved one), its finish page, and the review of a saved workout.
+import { getPositiveOrder } from '../stats.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EFFORT_LABELS, REST_PRESETS, getCategoryName, getExercise, formatWeekdayDate, formatDate, todayStr } from '../data.js';
 import { isLoggedSet, hasLoggedExerciseData, getValidSets } from '../stats.js';
@@ -65,6 +66,9 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
   const logged = loggedCount(item);
   const { goal, reference, rule, ladder } = progress;
   const point = progress.live;
+  // Where in the day this lift fell, today and last time: later in a workout usually means fewer reps.
+  const ord = getPositiveOrder(item.order);
+  const lastOrd = progress.last && progress.last.session ? getPositiveOrder(progress.last.session.order) : null;
   const active = editing != null ? editing : item.sets.findIndex(s => !isLoggedSet(s));
   // The goal is hit once every set it asks more of is logged at or past its target.
   // 'clean' goals ask every set to be repeated without strain.
@@ -85,7 +89,7 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
       <div className="head">
         <button className="toggle" onClick={onToggle} aria-expanded={open}>
           <span className="grow" style={{ flex: 1, minWidth: 0 }}>
-            <h2 className={open ? '' : 'clip'}>{live && done && <Icon name="circle-check" size={18} />}{item.name}</h2>
+            <h2 className={open ? '' : 'clip'}>{live && done && <Icon name="circle-check" size={18} />}{item.name}{ord && <span className="ord num" aria-label={`, lift number ${ord} of the day`}>#{ord}</span>}</h2>
             {!open && !live && logged > 0 && <span className="small muted num" style={{ display: 'block' }}>{describeSets(item.sets.filter(isLoggedSet))}</span>}
             {!open && status && <span style={{ display: 'block', marginTop: 2 }}>{status}</span>}
           </span>
@@ -106,7 +110,7 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
           )}
           {live && !goal && !done && <div className="goal"><Icon name="target" size={22} /><span><strong>Find a weight for {rule.restart} or more reps</strong></span></div>}
           <div className="sets">
-            <div className="set-row head"><span /><span>Last time</span><span>{live ? 'Today' : 'This day'}</span><span /></div>
+            <div className="set-row head"><span /><span>Last time{lastOrd ? <span className="ord num">#{lastOrd}</span> : null}</span><span>{live ? 'Today' : 'This day'}</span><span /></div>
             {item.sets.map((set, i) => {
               const isDone = isLoggedSet(set);
               const last = reference[i];

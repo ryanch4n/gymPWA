@@ -199,6 +199,10 @@ button.row:active { background: var(--raised); }
 .lift > .head { display: flex; align-items: center; }
 .lift .toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 14px 0 14px 16px; min-height: 68px; }
 .lift .toggle h2 { font-size: 18px; }
+.ord { display: inline-block; margin-left: 7px; padding: 0 6px; border-radius: 6px; background: var(--raised); color: var(--muted); font-size: 13px; font-weight: 650; line-height: 20px; vertical-align: 2px; letter-spacing: 0; }
+.set-row.head .ord, .list .ord { vertical-align: 0; }
+.set-row.head > * { white-space: nowrap; }
+.set-row.head .ord { margin-left: 5px; padding: 0 5px; }
 .lift.finished { border-color: color-mix(in srgb, var(--up) 55%, var(--line)); }
 .lift .toggle h2 svg { display: inline-block; color: var(--up); vertical-align: -3px; margin-right: 7px; }
 .goal { display: flex; align-items: center; gap: 12px; margin: 0 16px 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--up) 13%, transparent); }
@@ -226,7 +230,7 @@ button.row:active { background: var(--raised); }
 .set-row > :nth-child(4) { grid-column: 4 / 6; }
 .set-row .today .by { margin-left: 5px; font-size: 13px; font-weight: 650; }
 .stepper .label b { font-weight: 700; }
-.set-row .last { color: var(--muted); text-align: center; }
+.set-row .last { color: var(--muted); text-align: center; font-size: 15px; }
 .set-row.head > :nth-child(2) { text-align: center; }
 .set-row .delta { text-align: right; font-weight: 650; font-size: 14px; }
 .set-row .idx { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; font-weight: 700; background: var(--raised); }
