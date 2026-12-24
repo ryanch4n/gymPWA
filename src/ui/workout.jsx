@@ -48,8 +48,7 @@ function Delta({ move }) {
 
 // ---------- One exercise ----------
 
-function LiftCard({ item, index, open, live, progress, editing, onEditSet, onToggle, onLog, onClearSet, onRemoveSet, onAddSet, onNote, onMenu, onHistory }) {
-  const [noteOpen, setNoteOpen] = useState(!!item.note);
+function LiftCard({ item, index, open, live, progress, editing, onEditSet, onToggle, onLog, onClearSet, onRemoveSet, onNote, onMenu, noteOpen }) {
   const done = isItemDone(item);
   const logged = loggedCount(item);
   const { goal, reference, rule, ladder } = progress;
@@ -109,15 +108,10 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
             </div>
           )}
           {noteOpen && (
-            <div style={{ padding: '4px 16px 8px' }}>
+            <div style={{ padding: '4px 16px 14px' }}>
               <input type="text" aria-label={`Note for ${item.name}`} placeholder="Note" value={item.note} onChange={e => onNote(e.target.value)} />
             </div>
           )}
-          <div className="actions">
-            <button className="link" onClick={onAddSet}>Add set</button>
-            {!noteOpen && <button className="link" onClick={() => setNoteOpen(true)}>Note</button>}
-            <button className="link" onClick={onHistory}>History</button>
-          </div>
         </>
       )}
     </section>
@@ -165,6 +159,7 @@ export function WorkoutScreen({ draft, update, live, onDone, onDiscard, onBack }
   const firstOpen = draft.exStates.find(ex => hasLoggedExerciseData(ex) && !isItemDone(ex)) || draft.exStates.find(ex => !isItemDone(ex));
   const [openId, setOpenId] = useState(live && firstOpen ? firstOpen.id : null);
   const [editing, setEditing] = useState(null);
+  const [notes, setNotes] = useState([]); // lifts whose note field was opened from the menu
   const scroller = useRef(null);
 
   const total = draft.exStates.reduce((n, ex) => n + ex.sets.length, 0);
@@ -197,10 +192,12 @@ export function WorkoutScreen({ draft, update, live, onDone, onDiscard, onBack }
   const menu = (item, index) => open('menu', {
     title: item.name,
     items: [
+      { icon: 'plus', label: 'Add a set', onClick: () => { focusLift(item.id); update(d => addSet(d, index)); } },
+      !(item.note || notes.includes(item.id)) && { icon: 'edit', label: 'Add a note', onClick: () => { focusLift(item.id); setNotes(n => [...n, item.id]); } },
+      { icon: 'clock', label: 'History', onClick: () => open('lift', { exId: item.id }) },
       { icon: 'swap', label: 'Swap for another lift', note: loggedCount(item) ? 'Sets you already logged stay with this lift' : null, onClick: () => swap(item) },
       { icon: 'arrow-up', label: 'Move up', disabled: index === 0, onClick: () => update(d => moveExercise(d, index, -1)) },
       { icon: 'arrow-down', label: 'Move down', disabled: index === draft.exStates.length - 1, onClick: () => update(d => moveExercise(d, index, 1)) },
-      { icon: 'clock', label: 'History', onClick: () => open('lift', { exId: item.id }) },
       {
         icon: 'trash-2', danger: true, label: live ? 'Remove from today' : 'Remove from this workout', note: 'Everything logged on other days is kept',
         onClick: () => withUndo(`Removed ${item.name}`, d => removeExercise(d, index))
@@ -253,10 +250,9 @@ export function WorkoutScreen({ draft, update, live, onDone, onDiscard, onBack }
               }}
               onClearSet={i => { setEditing(null); withUndo(`Cleared set ${i + 1}`, d => clearSet(d, index, i)); }}
               onRemoveSet={i => { setEditing(null); withUndo(`Removed set ${i + 1}`, d => removeSet(d, index, i)); }}
-              onAddSet={() => { setEditing(null); update(d => addSet(d, index)); }}
               onNote={text => update(d => setNote(d, index, text))}
               onMenu={() => menu(item, index)}
-              onHistory={() => open('lift', { exId: item.id })}
+              noteOpen={!!item.note || notes.includes(item.id)}
             />
           );
         })}

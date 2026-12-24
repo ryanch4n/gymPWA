@@ -204,7 +204,7 @@ button.row:active { background: var(--raised); }
 .goal strong { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 680; }
 .goal.level { margin: 0 16px 12px; padding: 12px; border-radius: 12px; background: var(--level-wash); }
 .goal.level strong { color: var(--level); }
-.sets { padding: 0 8px; }
+.sets { padding: 0 8px 10px; }
 .set-row { width: 100%; display: grid; grid-template-columns: 34px 1fr 1fr 74px; align-items: center; min-height: 48px; padding: 0 8px; border-radius: 12px; }
 .set-row.head { min-height: 26px; font-size: 13px; color: var(--muted); }
 .set-row .today { font-size: 18px; font-weight: 700; }
@@ -238,7 +238,6 @@ button.set-row:active { background: var(--raised); }
 .effort button::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 6px; }
 .effort button:nth-child(1)::before { background: var(--e0); } .effort button:nth-child(2)::before { background: var(--e1); } .effort button:nth-child(3)::before { background: var(--e2); }
 .effort button[aria-checked=true]::before { background: currentColor; }
-.lift .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; padding: 4px 16px 10px; }
 .result { margin: 6px 16px 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .dock { flex-shrink: 0; border-top: 1px solid var(--line); background: var(--bg); padding: 8px 12px calc(var(--safe-bottom) + 8px); }
 .dock .idle { display: flex; align-items: center; gap: 6px; }
