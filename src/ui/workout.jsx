@@ -28,7 +28,7 @@ function SetEditor({ set, index, goalSet, lastSet, progress, onLog }) {
   const dr = lastSet && !dw && reps > 0 ? reps - lastSet.reps : null;
   const sign = n => `${n > 0 ? '+' : '−'}${formatWeight(Math.abs(n))}`;
   const weightNote = dw ? <b className={`num ${dw > 0 ? 't-level' : 't-down'}`}> {sign(dw)}</b> : null;
-  const repsNote = dr == null ? null : <b className={`num ${dr > 0 ? 't-up' : dr < 0 ? 't-down' : 't-same'}`}> {dr ? sign(dr) : 'same'}</b>;
+  const repsNote = !dr ? null : <b className={`num ${dr > 0 ? 't-up' : 't-down'}`}> {sign(dr)}</b>;
   const step = dir => setWeight(w => (dir > 0 ? nextWeight(progress.ladder, w) : previousWeight(progress.ladder, w)));
   return (
     <div className="editor">
@@ -47,7 +47,8 @@ function SetEditor({ set, index, goalSet, lastSet, progress, onLog }) {
 function Delta({ move }) {
   if (!move) return null;
   const text = move.weight ? `${move.weight > 0 ? '+' : '−'}${formatWeight(Math.abs(move.weight))} lb`
-    : move.reps ? `${move.reps > 0 ? '+' : '−'}${Math.abs(move.reps)}` : 'same';
+    : move.reps ? `${move.reps > 0 ? '+' : '−'}${Math.abs(move.reps)}` : null;
+  if (!text) return null; // a matched set says nothing
   const tone = move.change > 1e-6 ? (move.weight > 0 ? 'level' : 'up') : move.change < -1e-6 ? 'down' : 'same';
   return <span className={`t-${tone}`}>{text}</span>;
 }
