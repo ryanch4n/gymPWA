@@ -168,8 +168,8 @@ export function RuleFields({ rule, onChange, step = false }) {
       </div>
       <div className="field">
         <span className="label">How to build reps</span>
-        <Segmented label="How to build reps" value={rule.style} onChange={style => set({ style })} options={[{ value: 'lead', label: 'First set leads' }, { value: 'even', label: 'All sets together' }]} />
-        <p>{rule.style === 'lead' ? `Max out set 1 until it hits ${rule.target}, then round out the others.` : `Add a rep to every set that is under ${rule.target}.`}</p>
+        <Segmented label="How to build reps" value={rule.style} onChange={style => set({ style })} options={[{ value: 'lead', label: 'Set 1 first' }, { value: 'step', label: 'One by one' }, { value: 'even', label: 'All together' }]} />
+        <p>{rule.style === 'step' ? `One more rep on one set each time, lowest set first: 13, 13, 13, then 14, 13, 13, then 14, 14, 13.` : rule.style === 'lead' ? `Max out set 1 until it hits ${rule.target}, then round out the others.` : `Add a rep to every set that is under ${rule.target}.`}</p>
       </div>
       <div className="field">
         <span className="label">When to add weight</span>

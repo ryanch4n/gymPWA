@@ -24,7 +24,7 @@ const EPS = 1e-6;
 export const DEFAULT_RULE = {
   target: 15,       // reps every set works up to
   restart: 8,       // reps to aim for after adding weight
-  style: 'lead',    // 'lead': max set 1, then round out the rest | 'even': add a rep to every set
+  style: 'lead',    // 'lead': max set 1, then round out the rest | 'even': add a rep to every set | 'step': one rep on one set each time, lowest first
   levelUp: 'all',   // 'all': every set at the target | 'near': set 1 at the target, the rest at nearReps or more
   nearReps: 12,
   cleanOnly: false  // true: Hard sets at the target are repeated clean before adding weight
@@ -42,7 +42,7 @@ export function normalizeRule(raw = {}) {
   return {
     target,
     restart,
-    style: r.style === 'even' ? 'even' : 'lead',
+    style: ['even', 'step'].includes(r.style) ? r.style : 'lead',
     levelUp: r.levelUp === 'near' ? 'near' : 'all',
     nearReps: clampInt(r.nearReps, restart, target, Math.max(restart, Math.min(DEFAULT_RULE.nearReps, target))),
     cleanOnly: r.cleanOnly === true,
@@ -280,6 +280,16 @@ export function goalFromSets(reference, rule, ladder) {
     title = weights.length === 1 ? `Level up to ${formatWeight(weights[0])} lb` : 'Level up every set';
     short = weights.length === 1 ? `Level up to ${formatWeight(weights[0])}` : 'Level up';
     hint = `Aim for ${restart} or more on each set.`;
+  } else if (rule.style === 'step') {
+    // One rep on one set each session: the lowest set, the earliest one when they are level.
+    // 13/13/13 -> 14/13/13 -> 14/14/13 -> 14/14/14 -> 15/14/14 ...
+    const low = Math.min(...reps);
+    const at = reps.indexOf(low);
+    stage = 'push';
+    sets = reference.map((s, i) => (i === at ? push(s) : hold(s)));
+    title = `Push set ${at + 1} to ${low + 1}`;
+    short = title;
+    hint = reference.length > 1 ? `Match your other sets. One more rep on one set each time, up to ${target}.` : `Working up to ${target}.`;
   } else if (rule.style === 'lead' && reps[0] < target) {
     stage = 'push';
     sets = reference.map((s, i) => (i === 0 ? push(s) : hold(s)));

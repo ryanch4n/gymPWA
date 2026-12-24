@@ -6,7 +6,7 @@ import { getProgress, getRule, formatWeight } from './progress.js';
 const setText = s => `${Number(s.weight) > 0 ? `${formatWeight(s.weight)} lb` : 'bodyweight'} x ${s.reps} [${EFFORT_LABELS[s.effort || 0]}]`;
 
 function ruleText(rule) {
-  const build = rule.style === 'lead' ? `I push set 1 to ${rule.target} reps first, then round the other sets out to ${rule.target}` : `I add a rep to every set until they reach ${rule.target}`;
+  const build = rule.style === 'step' ? `I add one rep to one set each session, lowest set first, until every set reaches ${rule.target}` : rule.style === 'lead' ? `I push set 1 to ${rule.target} reps first, then round the other sets out to ${rule.target}` : `I add a rep to every set until they reach ${rule.target}`;
   const up = rule.levelUp === 'near' ? `Once set 1 is at ${rule.target} and the others are at ${rule.nearReps} or more` : `Once every set is at ${rule.target}`;
   return `${build}. ${up}, I add weight and restart around ${rule.restart} reps.`;
 }

@@ -195,3 +195,14 @@ test('when a heavier set costs the others more than it gained, the reason says s
   assert.equal(b.status, 'down');
   assert.equal(b.detail, 'Set 1 +5 lb, −4 reps on the rest');
 });
+
+test('one at a time: a rep on the lowest set, earliest first', () => {
+  const titles = sets => goal(lift('x', ['2026-01-01', ...sets.map(r => [80, r])]), withRule({ style: 'step' }));
+  assert.equal(titles([13, 13, 13]).title, 'Push set 1 to 14');
+  assert.deepEqual(titles([13, 13, 13]).sets.map(s => s.reps), [14, 13, 13]);
+  assert.equal(titles([14, 13, 13]).title, 'Push set 2 to 14');
+  assert.equal(titles([14, 14, 13]).title, 'Push set 3 to 14');
+  assert.equal(titles([13, 12, 10]).title, 'Push set 3 to 11');
+  assert.equal(titles([15, 15, 14]).title, 'Push set 3 to 15');
+  assert.equal(titles([15, 15, 15]).stage, 'level');
+});
