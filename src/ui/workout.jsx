@@ -76,11 +76,11 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
   const status = done ? <Verdict point={point} /> : null;
 
   return (
-    <section className={`lift${open ? ' open' : ''}`} aria-label={item.name} data-lift={item.id}>
+    <section className={`lift${open ? ' open' : ''}${live && done ? ' finished' : ''}`} aria-label={item.name} data-lift={item.id}>
       <div className="head">
         <button className="toggle" onClick={onToggle} aria-expanded={open}>
           <span className="grow" style={{ flex: 1, minWidth: 0 }}>
-            <h2 className={open ? '' : 'clip'}>{item.name}</h2>
+            <h2 className={open ? '' : 'clip'}>{live && done && <Icon name="circle-check" size={18} />}{item.name}</h2>
             {!open && !live && logged > 0 && <span className="small muted num" style={{ display: 'block' }}>{describeSets(item.sets.filter(isLoggedSet))}</span>}
             {!open && status && <span style={{ display: 'block', marginTop: 2 }}>{status}</span>}
           </span>
