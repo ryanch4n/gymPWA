@@ -331,7 +331,6 @@ button.row:active, .lift .toggle:active, button.set-row:active { opacity: .55; t
 /* A lift opens, a set lands */
 .lift.open .goal, .lift.open .sets { animation: rise .24s var(--ease) backwards; }
 .lift.open .sets { animation-delay: .04s; }
-.set-row.done .idx { animation: pop .32s var(--ease); }
 .set-row .today .v { animation: settle .26s var(--ease); }
 .stepper .label b { display: inline-block; animation: pop .3s var(--ease); }
 .set-row .today .by { animation: fade .3s .1s backwards; }
