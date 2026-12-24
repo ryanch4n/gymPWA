@@ -219,7 +219,7 @@ button.row:active { background: var(--raised); }
 .light .e-text2 { color: #c2410c; }
 button.set-row:active { background: var(--raised); }
 .set-row.active { background: var(--bg); border-radius: 14px 14px 0 0; }
-.editor { margin: 0 0 8px; padding: 6px 12px 6px; border-radius: 0 0 14px 14px; background: var(--bg); animation: open .24s var(--ease); }
+.editor { margin: 0 0 8px; padding: 6px 12px 12px; border-radius: 0 0 14px 14px; background: var(--bg); animation: open .24s var(--ease); }
 @keyframes open { from { opacity: 0; transform: translateY(-6px); } }
 .steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .stepper { text-align: center; }

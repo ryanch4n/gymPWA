@@ -16,7 +16,7 @@ const libraryLift = (data, item) => getExercise(data, item.id) || { id: item.id,
 
 // ---------- One set ----------
 
-function SetEditor({ set, index, goalSet, lastSet, progress, onLog, onClear, onRemove, onPreview }) {
+function SetEditor({ set, index, goalSet, lastSet, progress, onLog, onPreview }) {
   const logged = isLoggedSet(set);
   const [weight, setWeight] = useState(set.weight);
   const [reps, setReps] = useState(logged ? set.reps
@@ -36,7 +36,6 @@ function SetEditor({ set, index, goalSet, lastSet, progress, onLog, onClear, onR
       <button className="btn primary block" disabled={!(reps > 0)} onClick={() => onLog({ weight, reps, effort })}>
         <Icon name="check" size={20} /> {logged ? `Update set ${index + 1}` : `Log set ${index + 1}`}
       </button>
-      <div style={{ textAlign: 'center', marginTop: 4 }}>{logged ? <button className="link small muted" onClick={onClear}>Clear set</button> : <button className="link small muted" onClick={onRemove}>Remove set</button>}</div>
     </div>
   );
 }
@@ -51,7 +50,7 @@ function Delta({ move }) {
 
 // ---------- One exercise ----------
 
-function LiftCard({ item, index, open, live, progress, editing, onEditSet, onToggle, onLog, onClearSet, onRemoveSet, onNote, onMenu, noteOpen }) {
+function LiftCard({ item, index, open, live, progress, editing, onEditSet, onToggle, onLog, onNote, onMenu, noteOpen }) {
   const done = isItemDone(item);
   const logged = loggedCount(item);
   const { goal, reference, rule, ladder } = progress;
@@ -104,7 +103,7 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
                   </button>
                   {active === i && (
                     <SetEditor key={`${set.id}-${set.weight}`} set={set} index={i} goalSet={goal && goal.sets[i]} lastSet={last} progress={progress}
-                      onLog={values => onLog(i, values)} onClear={() => onClearSet(i)} onRemove={() => onRemoveSet(i)} onPreview={setPreview} />
+                      onLog={values => onLog(i, values)} onPreview={setPreview} />
                   )}
                 </div>
               );
@@ -198,10 +197,15 @@ export function WorkoutScreen({ draft, update, live, saved = false, dirty = fals
     }
   });
 
-  const menu = (item, index) => open('menu', {
+  // The set the menu acts on: the one that is open in this card, if any.
+  const openSet = item => (openId !== item.id ? -1 : editing != null ? editing : item.sets.findIndex(s => !isLoggedSet(s)));
+  const menu = (item, index, at = openSet(item)) => open('menu', {
     title: item.name,
     items: [
       { icon: 'plus', label: 'Add a set', onClick: () => { focusLift(item.id); update(d => addSet(d, index)); } },
+      at >= 0 && (isLoggedSet(item.sets[at])
+        ? { icon: 'x', label: `Clear set ${at + 1}`, note: 'Empties it so you can log it again', onClick: () => { setEditing(null); withUndo(`Cleared set ${at + 1}`, d => clearSet(d, index, at)); } }
+        : { icon: 'x', label: `Remove set ${at + 1}`, onClick: () => { setEditing(null); withUndo(`Removed set ${at + 1}`, d => removeSet(d, index, at)); } }),
       !(item.note || notes.includes(item.id)) && { icon: 'edit', label: 'Add a note', onClick: () => { focusLift(item.id); setNotes(n => [...n, item.id]); } },
       { icon: 'clock', label: 'History', onClick: () => open('lift', { exId: item.id }) },
       { icon: 'swap', label: 'Swap for another lift', note: loggedCount(item) ? 'Sets you already logged stay with this lift' : null, onClick: () => swap(item) },
@@ -275,8 +279,6 @@ export function WorkoutScreen({ draft, update, live, saved = false, dirty = fals
                 setEditing(null);
                 if (live && fresh && settings.rest.auto && done + 1 < total) startRest(settings.rest.seconds);
               }}
-              onClearSet={i => { setEditing(null); withUndo(`Cleared set ${i + 1}`, d => clearSet(d, index, i)); }}
-              onRemoveSet={i => { setEditing(null); withUndo(`Removed set ${i + 1}`, d => removeSet(d, index, i)); }}
               onNote={text => update(d => setNote(d, index, text))}
               onMenu={() => menu(item, index)}
               noteOpen={!!item.note || notes.includes(item.id)}
