@@ -76,6 +76,9 @@ export function restoreDraft(raw, data) {
 const withItems = (draft, exStates) => ({ ...draft, exStates: normalizeWorkoutOrders(exStates) });
 const patchItem = (draft, index, fn) => withItems(draft, draft.exStates.map((ex, i) => (i === index ? fn(ex) : ex)));
 
+// "2 of 5 lifts done": a lift counts once every one of its sets is logged.
+export const liftsDone = draft => `${draft.exStates.filter(isItemDone).length} of ${draft.exStates.length} ${draft.exStates.length === 1 ? 'lift' : 'lifts'} done`;
+
 export const loggedCount = ex => ex.sets.filter(isLoggedSet).length;
 export const isItemDone = ex => ex.sets.length > 0 && loggedCount(ex) === ex.sets.length;
 export const draftHasSets = draft => !!draft && draft.exStates.some(hasLoggedExerciseData);

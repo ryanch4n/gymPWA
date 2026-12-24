@@ -4,7 +4,7 @@ import { EFFORT_LABELS, REST_PRESETS, getCategoryName, getExercise, formatWeekda
 import { isLoggedSet, hasLoggedExerciseData, getValidSets } from '../stats.js';
 import { getLiveProgress, getProgress, getWorkoutReview, countVerdicts, nextWeight, previousWeight, formatWeight, describeSets } from '../progress.js';
 import {
-  logSet, clearSet, addSet, removeSet, setNote, addExercise, removeExercise, swapExercise, moveExercise, loggedCount, isItemDone,
+  logSet, clearSet, addSet, liftsDone, removeSet, setNote, addExercise, removeExercise, swapExercise, moveExercise, loggedCount, isItemDone,
   getTemplateChange, getWorkoutMinutes
 } from '../workout.js';
 import { useApp, Page, Sheet, Icon, IconButton, Segmented, Stepper, Switch, Verdict, Empty, useTick, formatClock, count } from './core.jsx';
@@ -224,7 +224,7 @@ export function WorkoutScreen({ draft, update, live, onDone, onDiscard, onBack }
   return (
     <Page
       title={live ? getCategoryName(draft.catId) : `Edit ${getCategoryName(draft.catId)}`}
-      sub={live ? <span className="num"><Elapsed since={draft.startTime} />, {done} of {total} sets</span> : formatDate(draft.date)}
+      sub={live ? <span className="num"><Elapsed since={draft.startTime} />, {liftsDone(draft)}</span> : formatDate(draft.date)}
       onBack={onBack || (() => close())} backIcon={live ? 'chevron-down' : 'chevron-left'} backLabel={live ? 'Minimize workout' : 'Back'} right={right}
       footer={live ? <RestDock /> : null}
     >

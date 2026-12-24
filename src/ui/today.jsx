@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { CATEGORIES, addDays, todayStr, getCategoryName, getTemplateExercises, getWorkoutDates, formatRelativeDay, formatWeekdayDate, countSessions } from '../data.js';
 import { getDays, weekdayIndex } from '../stats.js';
 import { STALL_SESSIONS, getNextUp, getStanding } from '../progress.js';
-import { loggedCount } from '../workout.js';
+import { liftsDone } from '../workout.js';
 import { useApp, Page, Icon, IconButton, Swatch, Empty, count } from './core.jsx';
 import { LiftRow } from './lifts.jsx';
 import { WorkoutRow } from './history.jsx';
@@ -60,7 +60,7 @@ export function TodayPage() {
         <section className="card next" style={{ marginBottom: 12 }}>
           <p className="small muted">In progress{draft.date !== today ? `, from ${formatWeekdayDate(draft.date)}` : ''}</p>
           <h2>{getCategoryName(draft.catId)}</h2>
-          <p className="muted" style={{ margin: '6px 0 16px' }}>{draft.exStates.reduce((n, ex) => n + loggedCount(ex), 0)} of {count(draft.exStates.reduce((n, ex) => n + ex.sets.length, 0), 'set')} logged</p>
+          <p className="muted" style={{ margin: '6px 0 16px' }}>{liftsDone(draft)}</p>
           <button className="btn primary block" onClick={openWorkout}><Icon name="play" size={18} /> Resume workout</button>
         </section>
       )}

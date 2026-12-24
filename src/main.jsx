@@ -8,7 +8,7 @@ import {
 import { getDataWithComputedStats, hasLoggedExerciseData } from './stats.js';
 import { DEFAULT_RULE } from './progress.js';
 import {
-  createDraft, draftFromWorkout, restoreDraft, applyDraft, addExercise, remapDraft, dropFromDraft, draftHasSets, loggedCount, setWorkoutMinutes
+  createDraft, draftFromWorkout, restoreDraft, applyDraft, addExercise, remapDraft, dropFromDraft, draftHasSets, loggedCount, liftsDone, setWorkoutMinutes
 } from './workout.js';
 import { buildCoachPrompt } from './coach.js';
 import { AppProvider, useApp, Icon, ConfirmSheet, MenuSheet, useTick, formatClock, count } from './ui/core.jsx';
@@ -83,13 +83,12 @@ function EditWorkout({ catId, date, fresh, layerKey }) {
 function ActiveBar() {
   const { draft, rest, openWorkout } = useApp();
   useTick(1000, !!rest);
-  const done = draft.exStates.reduce((n, ex) => n + loggedCount(ex), 0);
   const left = rest ? (rest.endAt - Date.now()) / 1000 : 0;
   return (
     <button className="active-bar" onClick={openWorkout}>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span className="strong clip" style={{ display: 'block' }}>{getCategoryName(draft.catId)} in progress</span>
-        <span className="small num">{left > 0 ? `Rest ${formatClock(Math.ceil(left))}` : `${done} of ${count(draft.exStates.reduce((n, ex) => n + ex.sets.length, 0), 'set')}`}</span>
+        <span className="small num">{left > 0 ? `Rest ${formatClock(Math.ceil(left))}` : liftsDone(draft)}</span>
       </span>
       <span className="btn compact">Resume</span>
     </button>
