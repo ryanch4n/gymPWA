@@ -1,3 +1,4 @@
+import { installEdgeSwipe } from './ui/swipe.js';
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -550,6 +551,7 @@ class Safety extends Component {
 
 function start() {
   const loaded = loadData();
+  installEdgeSwipe();
   createRoot(document.getElementById('root')).render(<Safety><App initial={loaded ? loaded.data : null} /></Safety>);
 }
 start();

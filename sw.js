@@ -2,7 +2,7 @@
 //
 // The app opens from the copy on the phone, so a gym with one bar of signal cannot hold it up. Each build has its own
 // cache; when a new one is published the browser fetches it in the background and the app offers to reload.
-const BUILD = 'af58163e3a';
+const BUILD = '4f197abd79';
 const CACHE = `gym-${BUILD}`;
 const SHELL = ['./manifest.json', './icon-192.png'];
 const fresh = url => new Request(url, { cache: 'reload' });
