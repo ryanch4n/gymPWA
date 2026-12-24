@@ -7,6 +7,7 @@ import { Segmented, Verdict } from './core.jsx';
 // One column per set, as tall as its reps and one solid colour, matching the change shown beside
 // the set itself: green more reps, yellow more weight, red down, grey the same as last time.
 // Columns start a few reps below the lowest set instead of at zero, so one rep is a visible step.
+// A dot under a bar marks a Hard (yellow) or Very Hard (orange) set.
 // `goal` draws next time's plan: the sets to push green, a weight increase yellow, the rest grey.
 export function SetBars({ sets = [], last = [], rule, ladder, width = 9, height = 34, goal = null, label }) {
   const n = Math.max(sets.length, last.length, goal ? goal.length : 0);
@@ -17,9 +18,13 @@ export function SetBars({ sets = [], last = [], rule, ladder, width = 9, height 
   const y = reps => height - Math.max(3, ((Math.min(reps, rule.target) - floor) / (rule.target - floor || 1)) * (height - 1));
   const describe = label || (goal ? `Plan: ${describeSets(goal)}` : sets.some(s => s && s.reps) ? `Sets: ${describeSets(sets.filter(Boolean))}` : `Last time: ${describeSets(last)}`);
   const r = Math.min(3, width / 3);
+  // A dot under a set that was Hard (yellow) or Very Hard (orange). Clean sets get none.
+  const marked = !goal && sets.some(set => set && set.reps > 0 && set.effort > 0);
   const col = (x, top, fill, opacity = 1, key) => <rect key={key} x={x} y={top} width={width} height={height - top} rx={r} fill={fill} opacity={opacity} />;
   return (
-    <svg className="bars" width={n * width + (n - 1) * gap} height={height} role="img" aria-label={describe}>
+    <svg className="bars" width={n * width + (n - 1) * gap} height={height + (marked ? 7 : 0)} role="img" aria-label={describe}>
+      {marked && sets.map((set, i) => (set && set.reps > 0 && set.effort > 0
+        ? <circle key={`e${i}`} cx={i * (width + gap) + width / 2} cy={height + 4.5} r="2.5" fill={set.effort > 1 ? 'var(--e2)' : 'var(--e1)'} /> : null))}
       {Array.from({ length: n }, (_, i) => {
         const x = i * (width + gap);
         const set = sets[i] && sets[i].reps > 0 ? sets[i] : null;
