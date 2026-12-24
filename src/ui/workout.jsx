@@ -9,6 +9,7 @@ import {
 } from '../workout.js';
 import { useApp, Page, Sheet, Icon, IconButton, Segmented, Stepper, Switch, Verdict, Empty, useTick, formatClock, count } from './core.jsx';
 import { SetBars, weightLabel } from './charts.jsx';
+import { sortedVerdicts } from '../progress.js';
 import { unlockSound } from './timer.js';
 
 const libraryLift = (data, item) => getExercise(data, item.id) || { id: item.id, name: item.name, sessions: [] };
@@ -267,6 +268,19 @@ export function WorkoutScreen({ draft, update, live, onDone, onDiscard, onBack }
 
 // ---------- Summary, shared by finishing and reviewing ----------
 
+const DOT = { level: 'var(--level-mark)', up: 'var(--up)', same: 'var(--bar)', first: 'var(--bar)', down: 'var(--down-mark)' };
+// The headline with one dot per lift beside it, the same dots a workout has in the lists.
+function Headline({ points }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
+      <h2 className="headline">{headline(points)}</h2>
+      <span className="dots" aria-hidden="true" style={{ flex: 'none', maxWidth: 96, justifyContent: 'flex-end' }}>
+        {sortedVerdicts(points).map((k, i) => <span key={i} style={{ width: 11, height: 11, borderRadius: 6, background: DOT[k] }} />)}
+      </span>
+    </div>
+  );
+}
+
 function headline(points) {
   const c = countVerdicts(points);
   const n = points.length;
@@ -331,7 +345,7 @@ export function FinishPage({ draft, onSave }) {
     }>
       {items.length === 0 ? <Empty title="Nothing logged yet">Log a set first, then finish here.</Empty> : (
         <>
-          <h2 className="headline">{headline(items.map(i => i.point))}</h2>
+          <Headline points={items.map(i => i.point)} />
           <Totals items={items} minutes={minutes >= 1 ? minutes : null} />
           <SummaryList items={items} onOpen={exId => open('lift', { exId })} />
           {skipped.length > 0 && <p className="muted small" style={{ margin: '14px 4px 0' }}>Not done today: {skipped.map(ex => ex.name).join(', ')}. Nothing is saved for {skipped.length === 1 ? 'it' : 'these'}.</p>}
@@ -373,7 +387,7 @@ export function ReviewPage({ catId, date }) {
         })} />
       </>
     }>
-      <h2 className="headline">{headline(items.map(i => i.point))}</h2>
+      <Headline points={items.map(i => i.point)} />
       <Totals items={items} minutes={getWorkoutMinutes(data, catId, date)} />
       <SummaryList items={items} onOpen={exId => open('lift', { exId })} />
     </Page>
