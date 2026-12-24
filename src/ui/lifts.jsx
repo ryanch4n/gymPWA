@@ -112,7 +112,6 @@ export function LiftPage({ exId }) {
             <div style={{ minWidth: 0 }}>
               <div className="small muted">Next time</div>
               <h2>{goal.title}</h2>
-              <p className="small muted">{goal.hint}</p>
             </div>
             <div style={{ textAlign: 'center' }}>
               <SetBars goal={goal.sets} last={reference} rule={rule} ladder={ladder} width={20} height={84} />

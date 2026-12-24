@@ -174,8 +174,7 @@ export function LiftChart({ history }) {
       </svg>
       {metric === 'level' && (
         <p className="small muted" style={{ marginTop: 8 }}>
-          Level is your weight plus how far your reps are toward the next one, averaged over your sets. An extra rep on any set moves it.
-          {' '}Dots are <span className="t-up strong">green</span> when you went up, <span className="t-down strong">red</span> when you went down and <span className="t-level strong">yellow</span> when you leveled up.
+          <span className="t-up strong">●</span> up <span className="t-down strong" style={{ marginLeft: 10 }}>●</span> down <span className="t-level strong" style={{ marginLeft: 10 }}>●</span> leveled up
         </p>
       )}
     </div>

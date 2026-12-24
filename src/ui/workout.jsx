@@ -78,9 +78,8 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
           {live && !done && (goal ? (
             <div className={`goal${goal.stage === 'level' ? ' level' : ''}`}>
               <strong>{goal.stage === 'level' && <Icon name="level" size={18} />}{goal.title}</strong>
-              <span className="small muted">{goal.hint}</span>
             </div>
-          ) : <div className="goal"><strong>First time</strong><span className="small muted">Find a weight you can do for {rule.restart} or more.</span></div>)}
+          ) : <div className="goal"><strong>First time</strong></div>)}
           <div className="sets">
             <div className="set-row head"><span /><span>Last time</span><span>{live ? 'Today' : 'This day'}</span><span /></div>
             {item.sets.map((set, i) => {
