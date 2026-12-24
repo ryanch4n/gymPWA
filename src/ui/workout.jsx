@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EFFORT_LABELS, REST_PRESETS, getCategoryName, getExercise, formatWeekdayDate, formatDate, todayStr } from '../data.js';
 import { isLoggedSet, hasLoggedExerciseData, getValidSets } from '../stats.js';
-import { getLiveProgress, getProgress, getWorkoutReview, countVerdicts, nextWeight, previousWeight, formatWeight, describeSets } from '../progress.js';
+import { getLiveProgress, setLevel, countVerdicts, nextWeight, previousWeight, formatWeight, describeSets } from '../progress.js';
 import {
   logSet, clearSet, addSet, liftsDone, removeSet, setNote, addExercise, removeExercise, swapExercise, moveExercise, loggedCount, isItemDone,
   getTemplateChange, getWorkoutMinutes
@@ -16,13 +16,15 @@ const libraryLift = (data, item) => getExercise(data, item.id) || { id: item.id,
 
 // ---------- One set ----------
 
-function SetEditor({ set, index, goalSet, lastSet, progress, onLog, onClear, onRemove }) {
+function SetEditor({ set, index, goalSet, lastSet, progress, onLog, onClear, onRemove, onPreview }) {
   const logged = isLoggedSet(set);
   const [weight, setWeight] = useState(set.weight);
   const [reps, setReps] = useState(logged ? set.reps
     : goalSet && goalSet.weight === set.weight ? goalSet.reps
     : lastSet ? lastSet.reps : progress.rule.restart);
   const [effort, setEffort] = useState(set.effort || 0);
+  // Tell the row above what is dialled in, so it can show the change before the set is logged.
+  useEffect(() => { onPreview({ weight, reps }); }, [weight, reps]);
   const step = dir => setWeight(w => (dir > 0 ? nextWeight(progress.ladder, w) : previousWeight(progress.ladder, w)));
   return (
     <div className="editor">
@@ -55,6 +57,12 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
   const { goal, reference, rule, ladder } = progress;
   const point = progress.live;
   const active = editing != null ? editing : item.sets.findIndex(s => !isLoggedSet(s));
+  const [preview, setPreview] = useState(null);
+  const previewMove = last => {
+    if (!preview || !last || !(preview.reps > 0)) return null;
+    const weight = preview.weight - last.weight;
+    return { weight, reps: weight ? 0 : preview.reps - last.reps, change: setLevel(preview, rule, ladder) - setLevel(last, rule, ladder) };
+  };
   const bars = <SetBars sets={item.sets} last={reference} rule={rule} ladder={ladder} />;
 
   const status = done ? <Verdict point={point} />
@@ -93,11 +101,11 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
                     <span className={`idx num${isDone ? ` e${set.effort || 0}` : ''}`}>{i + 1}</span>
                     <span className="last num">{last ? `${weightLabel(last.weight)} × ${last.reps}` : 'None'}</span>
                     <span className="today num">{active === i ? null : isDone ? `${weightLabel(set.weight)} × ${set.reps}` : <span className="muted">{set.weight > 0 ? `${formatWeight(set.weight)} ×` : ''}</span>}</span>
-                    <span className="delta num">{active !== i && isDone && point && <Delta move={point.perSet[i]} />}{active !== i && isDone && <span className={`effort-word e-text${set.effort || 0}`}>{EFFORT_LABELS[set.effort || 0]}</span>}</span>
+                    <span className="delta num">{active === i && <Delta move={previewMove(last)} />}{active !== i && isDone && point && <Delta move={point.perSet[i]} />}{active !== i && isDone && <span className={`effort-word e-text${set.effort || 0}`}>{EFFORT_LABELS[set.effort || 0]}</span>}</span>
                   </button>
                   {active === i && (
                     <SetEditor key={`${set.id}-${set.weight}`} set={set} index={i} goalSet={goal && goal.sets[i]} lastSet={last} progress={progress}
-                      onLog={values => onLog(i, values)} onClear={() => onClearSet(i)} onRemove={() => onRemoveSet(i)} />
+                      onLog={values => onLog(i, values)} onClear={() => onClearSet(i)} onRemove={() => onRemoveSet(i)} onPreview={setPreview} />
                   )}
                 </div>
               );
