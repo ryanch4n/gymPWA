@@ -210,12 +210,13 @@ button.row:active { background: var(--raised); }
 .set-row .today .aim { font-weight: 500; color: var(--muted); }
 .set-row .today .aim .t-up, .set-row .today .aim .t-level { font-weight: 700; }
 .sets { padding: 0 8px 10px; }
-.set-row { width: 100%; display: grid; grid-template-columns: 34px minmax(86px, 1fr) minmax(0, 1.7fr) 64px; align-items: center; min-height: 48px; padding: 0 8px; border-radius: 12px; }
+.set-row { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto minmax(0, 1fr) 34px; align-items: center; min-height: 48px; padding: 0 8px; border-radius: 12px; }
 .set-row.head { min-height: 26px; font-size: 13px; color: var(--muted); }
 .set-row .today { font-size: 17px; font-weight: 700; }
 .set-row .today .muted { font-weight: 500; }
-.set-row .today { white-space: nowrap; }
-.set-row .today .by { margin-left: 6px; font-size: 13px; font-weight: 650; }
+.set-row .today { white-space: nowrap; position: relative; text-align: center; }
+.set-row > :nth-child(4) { grid-column: 4 / 6; }
+.set-row .today .by { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 6px; font-size: 13px; font-weight: 650; }
 .stepper .label b { font-weight: 700; }
 .set-row .last { color: var(--muted); }
 .set-row .delta { text-align: right; font-weight: 650; font-size: 14px; }
