@@ -67,6 +67,7 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
         <button className="toggle" onClick={onToggle} aria-expanded={open}>
           <span className="grow" style={{ flex: 1, minWidth: 0 }}>
             <h2 className={open ? '' : 'clip'}>{item.name}</h2>
+            {!open && !live && logged > 0 && <span className="small muted num" style={{ display: 'block' }}>{describeSets(item.sets.filter(isLoggedSet))}</span>}
             {!open && <span style={{ display: 'block', marginTop: 2 }}>{status}</span>}
           </span>
           {bars}
@@ -154,7 +155,7 @@ function Elapsed({ since }) {
 
 // ---------- The screen ----------
 
-export function WorkoutScreen({ draft, update, live, onDone, onDiscard, onBack }) {
+export function WorkoutScreen({ draft, update, live, saved = false, dirty = false, onDone, onDiscard, onDelete, onBack }) {
   const { data, open, close, toast, settings, startRest, openPicker, openCoach } = useApp();
   const lifts = useMemo(() => draft.exStates.map(item => getLiveProgress(data, libraryLift(data, item), item.sets, draft.date)), [data, draft.exStates, draft.date]);
   const firstOpen = draft.exStates.find(ex => hasLoggedExerciseData(ex) && !isItemDone(ex)) || draft.exStates.find(ex => !isItemDone(ex));
@@ -220,11 +221,23 @@ export function WorkoutScreen({ draft, update, live, onDone, onDiscard, onBack }
         ]
       })} />
     </>
-  ) : <button className="btn primary compact" onClick={onDone}>Save</button>;
+  ) : (
+    <>
+      {(dirty || !saved) && <button className="btn primary compact" onClick={onDone}>Save</button>}
+      {saved && <IconButton icon="ellipsis-vertical" label="Workout options" onClick={() => open('menu', {
+        title: `${getCategoryName(draft.catId)}, ${formatDate(draft.date)}`,
+        items: [
+          { icon: 'calendar', label: 'Change date', note: formatWeekdayDate(draft.date), onClick: changeDate },
+          { icon: 'trash-2', label: 'Delete workout', danger: true, onClick: onDelete }
+        ]
+      })} />}
+    </>
+  );
+  const logged = draft.exStates.map((item, i) => ({ item, point: lifts[i].live })).filter(e => hasLoggedExerciseData(e.item) && e.point);
 
   return (
     <Page
-      title={live ? getCategoryName(draft.catId) : `Edit ${getCategoryName(draft.catId)}`}
+      title={live || saved ? getCategoryName(draft.catId) : `Edit ${getCategoryName(draft.catId)}`}
       sub={live ? <span className="num"><Elapsed since={draft.startTime} />, {liftsDone(draft)}</span> : formatDate(draft.date)}
       onBack={onBack || (() => close())} backIcon={live ? 'chevron-down' : 'chevron-left'} backLabel={live ? 'Minimize workout' : 'Back'} right={right}
       footer={live ? <RestDock /> : null}
@@ -233,7 +246,13 @@ export function WorkoutScreen({ draft, update, live, onDone, onDiscard, onBack }
         {live && draft.date !== todayStr() && (
           <button className="link" style={{ marginBottom: 8 }} onClick={changeDate}>This workout is dated {formatWeekdayDate(draft.date)}. Change</button>
         )}
-        {!live && <button className="btn block" style={{ marginBottom: 12 }} onClick={changeDate}><Icon name="calendar" size={18} /> {formatWeekdayDate(draft.date)}</button>}
+        {saved && logged.length > 0 && (
+          <div style={{ marginBottom: 16 }}>
+            <Headline points={logged.map(e => e.point)} />
+            <Totals items={logged.map(e => e.item)} minutes={draft.source ? getWorkoutMinutes(data, draft.source.catId, draft.source.date) : null} />
+          </div>
+        )}
+        {!live && !saved && <button className="btn block" style={{ marginBottom: 12 }} onClick={changeDate}><Icon name="calendar" size={18} /> {formatWeekdayDate(draft.date)}</button>}
         {draft.exStates.length === 0 && <Empty title="No lifts yet">Add one to get going.</Empty>}
         {draft.exStates.map((item, index) => {
           return (
@@ -363,33 +382,6 @@ export function FinishPage({ draft, onSave }) {
           )}
         </>
       )}
-    </Page>
-  );
-}
-
-export function ReviewPage({ catId, date }) {
-  const { data, close, open, deleteWorkout } = useApp();
-  const review = getWorkoutReview(data, catId, date);
-  const gone = review.entries.length === 0;
-  useEffect(() => { if (gone) close(); }, [gone]);
-  if (gone) return <Page title={getCategoryName(catId)} onBack={() => close()} />;
-  const items = review.entries.map(({ ex, session, point }) => {
-    const progress = getProgress(data, ex);
-    return { id: ex.id, name: ex.name, note: session.note, sets: point.sets, reference: point.reference, rule: progress.rule, ladder: progress.ladder, point, next: progress.last === point ? progress.goal : null };
-  });
-  return (
-    <Page title={getCategoryName(catId)} sub={formatDate(date)} onBack={() => close()} right={
-      <>
-        <button className="btn compact" onClick={() => open('edit', { catId, date })}>Edit</button>
-        <IconButton icon="ellipsis-vertical" label="Workout options" onClick={() => open('menu', {
-          title: `${getCategoryName(catId)}, ${formatDate(date)}`,
-          items: [{ icon: 'trash-2', label: 'Delete workout', danger: true, onClick: () => deleteWorkout(catId, date) }]
-        })} />
-      </>
-    }>
-      <Headline points={items.map(i => i.point)} />
-      <Totals items={items} minutes={getWorkoutMinutes(data, catId, date)} />
-      <SummaryList items={items} onOpen={exId => open('lift', { exId })} />
     </Page>
   );
 }

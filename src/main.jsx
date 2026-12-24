@@ -18,7 +18,7 @@ import { TodayPage, CategoryPage } from './ui/today.jsx';
 import { LiftsPage, LiftPage, EditLiftSheet, PickerSheet, OrderPage } from './ui/lifts.jsx';
 import { HistoryPage, CardioSheet } from './ui/history.jsx';
 import { SettingsPage, CoachSheet } from './ui/settings.jsx';
-import { WorkoutScreen, FinishPage, ReviewPage, DateSheet } from './ui/workout.jsx';
+import { WorkoutScreen, FinishPage, DateSheet } from './ui/workout.jsx';
 
 const DEFAULT_SETTINGS = { rule: DEFAULT_RULE, rest: { seconds: 90, auto: true }, awake: true };
 
@@ -35,7 +35,7 @@ const LAYERS = {
   settings: { view: SettingsPage },
   category: { view: CategoryPage },
   lift: { view: LiftPage },
-  review: { view: ReviewPage },
+  review: { view: EditWorkout },
   order: { view: OrderPage },
   edit: { view: EditWorkout },
   workout: { up: true, view: LiveWorkout },
@@ -57,12 +57,23 @@ function LiveFinish() {
   return <FinishPage draft={shown.current} onSave={saveWorkout} />;
 }
 
-// Changing a saved workout, or logging one for an earlier day. Nothing is written until Save.
+// A saved workout, or one being logged for an earlier day. It opens ready to change; nothing is
+// written until Save, which only shows once something is different.
 function EditWorkout({ catId, date, fresh, layerKey }) {
-  const { data, open, close, guard, saveEdit, clearToastAction } = useApp();
-  const [initial] = useState(() => (fresh ? { ...createDraft(data, catId, { date }), startTime: null } : draftFromWorkout(data, catId, date)));
+  const { data, open, close, guard, saveEdit, clearToastAction, deleteWorkout } = useApp();
+  const build = (d, on) => (fresh ? { ...createDraft(d, catId, { date: on }), startTime: null } : draftFromWorkout(d, catId, on));
+  const [initial, setInitial] = useState(() => build(data, date));
   const [draft, setDraft] = useState(initial);
   const dirty = draft !== initial;
+  const reset = (d, on) => { const next = build(d, on); setInitial(next); setDraft(next); };
+  // While nothing is changed here, follow the saved data: a lift merged or a session deleted elsewhere.
+  const seen = useRef(data);
+  useEffect(() => {
+    if (fresh || seen.current === data) return;
+    seen.current = data;
+    if (dirty) return;
+    if (!draftFromWorkout(data, catId, date).exStates.length) close(); else reset(data, date);
+  }, [data, date]);
   const ask = () => open('confirm', {
     title: 'Leave without saving?', message: 'Your changes to this workout will be lost.', confirm: 'Discard changes', danger: true, cancel: 'Keep editing',
     onConfirm: () => { guard(layerKey, null); close(); }
@@ -70,10 +81,11 @@ function EditWorkout({ catId, date, fresh, layerKey }) {
   useEffect(() => { guard(layerKey, dirty ? ask : null); }, [dirty]);
   return (
     <WorkoutScreen
-      draft={draft} live={false}
+      draft={draft} live={false} saved={!fresh} dirty={dirty}
       update={fn => { clearToastAction(); setDraft(fn); }}
       onBack={() => (dirty ? ask() : close())}
-      onDone={() => saveEdit(draft, () => guard(layerKey, null))}
+      onDelete={() => { guard(layerKey, null); close(1, () => deleteWorkout(catId, date)); }}
+      onDone={() => saveEdit(draft, () => guard(layerKey, null), fresh ? null : (next, on) => { seen.current = next; reset(next, on); })}
     />
   );
 }
@@ -211,14 +223,19 @@ function App({ initial }) {
     close(nav.depth(), () => toast(report.combined ? `${name} saved, added to the one from the same day` : template ? `${name} saved, and your ${name} workout is updated` : `${name} saved`));
   };
 
-  const saveEdit = (edited, release) => {
+  // `stay` keeps a saved workout's page open after the save and hands it the new data.
+  const saveEdit = (edited, release, stay) => {
     const write = () => {
       const { data: next } = applyDraft(dataRef.current, edited);
       if (!commit(next)) return;
       release();
-      // The review underneath may show a day this workout has just left.
-      nav.patch(l => (l.type === 'review' && edited.source && l.params.date === edited.source.date && l.params.catId === edited.catId ? { ...l, params: { ...l.params, date: edited.date } } : l));
-      close(1, () => toast('Changes saved'));
+      if (stay && draftHasSets(edited)) {
+        nav.patch(l => (l.type === 'review' && edited.source && l.params.date === edited.source.date && l.params.catId === edited.catId ? { ...l, params: { ...l.params, date: edited.date } } : l));
+        stay(next, edited.date);
+        toast('Changes saved');
+        return;
+      }
+      close(1, () => toast(stay ? 'Workout deleted' : 'Changes saved'));
     };
     if (draftHasSets(edited)) { write(); return; }
     if (!edited.source) { toast('Log at least one set first'); return; }

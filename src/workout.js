@@ -42,7 +42,7 @@ export function draftFromWorkout(data, catId, date, { withTemplate = false, now 
     .sort((a, b) => (getPositiveOrder(a.session.order) || a.i + 1) - (getPositiveOrder(b.session.order) || b.i + 1) || a.i - b.i)
     .map(({ ex, session }) => ({
       id: ex.id, name: ex.name, note: session.note || '', order: getPositiveOrder(session.order),
-      sets: (session.sets || []).map(s => ({ id: uuid(), weight: Number(s.weight) || 0, reps: Number(s.reps) || 0, effort: Number(s.effort) || 0 }))
+      sets: (session.sets || []).filter(s => withTemplate || Number(s.reps) > 0).map(s => ({ id: uuid(), weight: Number(s.weight) || 0, reps: Number(s.reps) || 0, effort: Number(s.effort) || 0 }))
     }));
   const ids = logged.map(e => e.id);
   const rest = withTemplate ? getTemplateIds(data, catId).filter(id => !ids.includes(id)).map(id => newItem(data, id, date)) : [];
