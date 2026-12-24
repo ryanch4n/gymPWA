@@ -210,7 +210,7 @@ button.row:active { background: var(--raised); }
 .set-row .today .aim { font-weight: 500; color: var(--muted); }
 .set-row .today .aim .t-up, .set-row .today .aim .t-level { font-weight: 700; }
 .sets { padding: 0 8px 10px; }
-.set-row { width: 100%; display: grid; grid-template-columns: 34px 84px minmax(0, 1fr) 64px; align-items: center; min-height: 48px; padding: 0 8px; border-radius: 12px; }
+.set-row { width: 100%; display: grid; grid-template-columns: 34px minmax(86px, 1fr) minmax(0, 1.7fr) 64px; align-items: center; min-height: 48px; padding: 0 8px; border-radius: 12px; }
 .set-row.head { min-height: 26px; font-size: 13px; color: var(--muted); }
 .set-row .today { font-size: 17px; font-weight: 700; }
 .set-row .today .muted { font-weight: 500; }
