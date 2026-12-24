@@ -57,8 +57,10 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
   const point = progress.live;
   const active = editing != null ? editing : item.sets.findIndex(s => !isLoggedSet(s));
   // The goal is hit once every set it asks more of is logged at or past its target.
-  const asks = goal ? goal.sets.map((g, i) => ({ g, set: item.sets[i] })).filter(e => e.g.kind !== 'hold' && e.g.kind !== 'clean') : [];
-  const hit = asks.length > 0 && asks.every(({ g, set }) => set && isLoggedSet(set) && set.weight >= g.weight && set.reps >= g.reps);
+  // 'clean' goals ask every set to be repeated without strain.
+  const asks = goal ? goal.sets.map((g, i) => ({ g, set: item.sets[i] })).filter(e => e.g.kind !== 'hold') : [];
+  const met = ({ g, set }) => !!set && isLoggedSet(set) && set.weight >= g.weight && set.reps >= g.reps && (g.kind !== 'clean' || !set.effort);
+  const hit = asks.length > 0 && asks.every(met);
   const [preview, setPreview] = useState(null);
   const previewMove = last => {
     if (!preview || !last || !(preview.reps > 0)) return null;
@@ -85,12 +87,16 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
       </div>
       {open && (
         <>
-          {live && !done && (goal ? (
-            <div className={`goal${goal.stage === 'level' ? ' level' : ''}`}>
-              <Icon name={hit ? 'circle-check' : goal.stage === 'level' ? 'level' : 'target'} size={22} />
-              <span><span className="eyebrow">{hit ? 'Goal hit' : "Today's goal"}</span><strong>{hit ? 'Now match your other sets' : goal.title}</strong></span>
+          {live && goal && (
+            <div className={`goal${!hit && done ? ' missed' : goal.stage === 'level' ? ' level' : ''}`}>
+              <Icon name={hit ? 'circle-check' : done ? 'minus' : goal.stage === 'level' ? 'level' : 'target'} size={22} />
+              <span>
+                {(hit || done) && <span className="eyebrow">{hit ? 'Goal hit' : asks.length > 1 && asks.some(met) ? `Goal missed, ${asks.filter(met).length} of ${asks.length} sets got there` : 'Goal missed'}</span>}
+                <strong>{hit && !done ? 'Now match your other sets' : goal.title}</strong>
+              </span>
             </div>
-          ) : <div className="goal"><Icon name="target" size={22} /><span><span className="eyebrow">Today's goal</span><strong>Find a weight for {rule.restart} or more reps</strong></span></div>)}
+          )}
+          {live && !goal && !done && <div className="goal"><Icon name="target" size={22} /><span><strong>Find a weight for {rule.restart} or more reps</strong></span></div>}
           <div className="sets">
             <div className="set-row head"><span /><span>Last time</span><span>{live ? 'Today' : 'This day'}</span><span /></div>
             {item.sets.map((set, i) => {

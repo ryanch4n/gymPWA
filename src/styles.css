@@ -205,6 +205,8 @@ button.row:active { background: var(--raised); }
 .goal strong { display: block; font-size: 16px; font-weight: 680; }
 .goal.level { background: var(--level-wash); }
 .goal.level > svg, .goal.level .eyebrow { color: var(--level); }
+.goal.missed { background: var(--raised); }
+.goal.missed > svg, .goal.missed .eyebrow { color: var(--muted); }
 .set-row .today .aim { font-weight: 500; color: var(--muted); }
 .set-row .today .aim .t-up, .set-row .today .aim .t-level { font-weight: 700; }
 .sets { padding: 0 8px 10px; }
