@@ -210,15 +210,19 @@ button.row:active { background: var(--raised); }
 .set-row .today .aim { font-weight: 500; color: var(--muted); }
 .set-row .today .aim .t-up, .set-row .today .aim .t-level { font-weight: 700; }
 .sets { padding: 0 8px 10px; }
-.set-row { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto minmax(0, 1fr) 34px; align-items: center; min-height: 48px; padding: 0 8px; border-radius: 12px; }
+.set-row { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 34px; align-items: center; min-height: 48px; padding: 0 8px; border-radius: 12px; }
 .set-row.head { min-height: 26px; font-size: 13px; color: var(--muted); }
 .set-row .today { font-size: 17px; font-weight: 700; }
 .set-row .today .muted { font-weight: 500; }
-.set-row .today { white-space: nowrap; position: relative; text-align: center; }
+.set-row .today { white-space: nowrap; text-align: center; }
+.set-row .today .v { position: relative; display: inline-block; }
+.set-row.head > :nth-child(3) { text-align: center; }
+.set-row > :nth-child(4) { position: relative; z-index: 1; }
 .set-row > :nth-child(4) { grid-column: 4 / 6; }
-.set-row .today .by { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 6px; font-size: 13px; font-weight: 650; }
+.set-row .today .by { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 5px; font-size: 12px; font-weight: 650; }
 .stepper .label b { font-weight: 700; }
-.set-row .last { color: var(--muted); }
+.set-row .last { color: var(--muted); text-align: center; }
+.set-row.head > :nth-child(2) { text-align: center; }
 .set-row .delta { text-align: right; font-weight: 650; font-size: 14px; }
 .set-row .idx { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; font-weight: 700; background: var(--raised); }
 .set-row.done .idx { background: var(--e0); color: #fff; }
@@ -258,6 +262,8 @@ button.set-row:active { background: var(--raised); }
 .dock .track { height: 4px; border-radius: 2px; background: var(--raised); margin: 0 0 10px; overflow: hidden; }
 .dock .track i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
 .dock.over .clock { color: var(--level); }
+.dock.ending .clock { color: var(--down); }
+.dock.ending .track i { background: var(--down-mark); }
 
 /* ---------- Summary ---------- */
 .headline { font-size: 30px; font-weight: 760; letter-spacing: -.012em; line-height: 1.1; margin: 4px 0 6px; }

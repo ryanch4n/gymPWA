@@ -107,7 +107,7 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
                     aria-label={`Set ${i + 1}, ${isDone ? `logged ${weightLabel(set.weight)} by ${set.reps}` : 'not logged'}. ${last ? `Last time ${weightLabel(last.weight)} by ${last.reps}` : ''}`}>
                     <span className={`idx num${isDone ? ` e${set.effort || 0}` : ''}`}>{i + 1}</span>
                     <span className="last num">{last ? `${weightLabel(last.weight)} × ${last.reps}` : 'None'}</span>
-                    <span className="today num">{active === i ? null : isDone ? <>{weightLabel(set.weight)} × {set.reps}{point && <span className="by"><Delta move={point.perSet[i]} /></span>}</> : (() => {
+                    <span className="today num">{active === i ? null : isDone ? <span className="v">{weightLabel(set.weight)} × {set.reps}{point && <span className="by"><Delta move={point.perSet[i]} /></span>}</span> : (() => {
                       // An open slot shows what to aim for: the reps to beat are green, the ones to match are grey.
                       const g = live && goal && goal.sets[i];
                       if (!g) return <span className="muted">{set.weight > 0 ? `${formatWeight(set.weight)} ×` : ''}</span>;
@@ -157,7 +157,7 @@ export function RestDock() {
   const left = (rest.endAt - Date.now()) / 1000;
   const over = left <= 0;
   return (
-    <div className={`dock${over ? ' over' : ''}`}>
+    <div className={`dock${over ? ' over' : Math.ceil(left) < 10 ? ' ending' : ''}`}>
       <div className="track"><i style={{ transform: `scaleX(${over ? 0 : Math.min(1, left / rest.total)})` }} /></div>
       <div className="running">
         <div className="clock num" role="timer">{over ? 'Go' : formatClock(Math.ceil(left))}<small>{over ? `${formatClock(-left)} past your rest` : 'rest'}</small></div>
