@@ -25,10 +25,6 @@ function SetEditor({ set, index, goalSet, lastSet, progress, onLog, onClear, onR
   const step = dir => setWeight(w => (dir > 0 ? nextWeight(progress.ladder, w) : previousWeight(progress.ladder, w)));
   return (
     <div className="editor">
-      <div className="title">
-        <span className="strong">Set {index + 1}</span>
-        {logged ? <button className="link small" onClick={onClear}>Clear set</button> : <button className="link small" onClick={onRemove}>Remove set</button>}
-      </div>
       <div className="steppers">
         <Stepper label={weight > 0 ? 'Weight, lb' : 'Bodyweight'} value={weight} onChange={setWeight} onStep={step} decimal format={formatWeight} />
         <Stepper label="Reps" value={reps} onChange={setReps} onStep={dir => setReps(r => Math.max(0, r + dir))} />
@@ -37,6 +33,7 @@ function SetEditor({ set, index, goalSet, lastSet, progress, onLog, onClear, onR
       <button className="btn primary block" disabled={!(reps > 0)} onClick={() => onLog({ weight, reps, effort })}>
         <Icon name="check" size={20} /> {logged ? `Update set ${index + 1}` : `Log set ${index + 1}`}
       </button>
+      <div style={{ textAlign: 'center', marginTop: 4 }}>{logged ? <button className="link small muted" onClick={onClear}>Clear set</button> : <button className="link small muted" onClick={onRemove}>Remove set</button>}</div>
     </div>
   );
 }
@@ -91,12 +88,12 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
               const last = reference[i];
               return (
                 <div key={set.id}>
-                  <button className={`set-row${isDone ? ' done' : ''}`} onClick={() => onEditSet(i)} aria-expanded={active === i}
+                  <button className={`set-row${isDone ? ' done' : ''}${active === i ? ' active' : ''}`} onClick={() => onEditSet(i)} aria-expanded={active === i}
                     aria-label={`Set ${i + 1}, ${isDone ? `logged ${weightLabel(set.weight)} by ${set.reps}` : 'not logged'}. ${last ? `Last time ${weightLabel(last.weight)} by ${last.reps}` : ''}`}>
                     <span className={`idx num${isDone ? ` e${set.effort || 0}` : ''}`}>{i + 1}</span>
                     <span className="last num">{last ? `${weightLabel(last.weight)} × ${last.reps}` : 'None'}</span>
-                    <span className="today num">{isDone ? `${weightLabel(set.weight)} × ${set.reps}` : <span className="muted">{set.weight > 0 ? `${formatWeight(set.weight)} ×` : ''}</span>}</span>
-                    <span className="delta num">{isDone && point && <Delta move={point.perSet[i]} />}{isDone && <span className={`effort-word e-text${set.effort || 0}`}>{EFFORT_LABELS[set.effort || 0]}</span>}</span>
+                    <span className="today num">{active === i ? null : isDone ? `${weightLabel(set.weight)} × ${set.reps}` : <span className="muted">{set.weight > 0 ? `${formatWeight(set.weight)} ×` : ''}</span>}</span>
+                    <span className="delta num">{active === i ? <span className="muted small">{isDone ? 'editing' : 'now'}</span> : null}{active !== i && isDone && point && <Delta move={point.perSet[i]} />}{active !== i && isDone && <span className={`effort-word e-text${set.effort || 0}`}>{EFFORT_LABELS[set.effort || 0]}</span>}</span>
                   </button>
                   {active === i && (
                     <SetEditor key={`${set.id}-${set.weight}`} set={set} index={i} goalSet={goal && goal.sets[i]} lastSet={last} progress={progress}
