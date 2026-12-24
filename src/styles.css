@@ -304,6 +304,23 @@ button.set-row:active { background: var(--raised); }
 @media (min-width: 640px) {
   .scroll, .bar, .sheet, .dock > *, .tabs, .toasts { max-width: 620px; margin-inline: auto; width: 100%; }
 }
+/* ---------- Glass bars: content scrolls under the header and the footer ---------- */
+:root { --bar-h: calc(var(--top) + 60px); --tabs-h: calc(58px + var(--safe-bottom)); --glass: color-mix(in srgb, var(--bg) 68%, transparent); }
+.page { position: relative; }
+.app { position: relative; }
+.bar, .tabs, .page > .scroll ~ * {
+  position: absolute; left: 0; right: 0; z-index: 5;
+  background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
+}
+.bar { top: 0; height: var(--bar-h); border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.tabs, .page > .scroll ~ * { bottom: 0; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.bar + .scroll { padding-top: calc(var(--bar-h) + 8px); scroll-padding-top: calc(var(--bar-h) + 8px); }
+.app > .page > .scroll { padding-bottom: calc(var(--tabs-h) + 32px); scroll-padding-bottom: calc(var(--tabs-h) + 16px); }
+.app:has(> .active-bar) > .page > .scroll { padding-bottom: calc(var(--tabs-h) + 100px); }
+.page:has(> .scroll ~ *) > .scroll { padding-bottom: calc(var(--safe-bottom) + 124px); scroll-padding-bottom: calc(var(--safe-bottom) + 100px); }
+.active-bar { position: absolute; left: 0; right: 0; bottom: var(--tabs-h); z-index: 6; margin-inline: auto; max-width: 596px; box-shadow: 0 6px 20px rgb(0 0 0 / .28); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--bg); } }
+
 /* ---------- Motion: short, and only where something changed ---------- */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } }
