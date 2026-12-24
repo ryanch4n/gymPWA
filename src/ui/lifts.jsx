@@ -118,9 +118,6 @@ export function LiftPage({ exId }) {
               <div className="tiny muted num" style={{ display: 'flex', gap: 6, marginTop: 3 }}>{goal.sets.map((s, i) => <span key={i} style={{ width: 18 }}>{s.reps}</span>)}</div>
             </div>
           </div>
-          <p className="small muted" style={{ margin: '10px 4px 0' }}>
-            Last done {formatRelativeDay(last.date)}, {describeSets(last.sets)}. {stuck ? <span className="t-down strong">No gain in {sinceGain} sessions.</span> : sinceGain === 0 && points.length > 1 ? `${STATUS_LABEL[verdictKey(last)]} from the time before.` : ''}
-          </p>
           {points.length > 1 && <section className="section"><header><h2>Progress</h2></header><div className="card"><LiftChart key={exId} history={progress} /></div></section>}
           <section className="section"><header><h2>Records</h2></header><Records progress={progress} /></section>
           <section className="section">
