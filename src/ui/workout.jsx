@@ -65,7 +65,11 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
   // 'clean' goals ask every set to be repeated without strain.
   const asks = goal ? goal.sets.map((g, i) => ({ g, set: item.sets[i] })).filter(e => e.g.kind !== 'hold') : [];
   const met = ({ g, set }) => !!set && isLoggedSet(set) && set.weight >= g.weight && set.reps >= g.reps && (g.kind !== 'clean' || !set.effort);
-  const hit = asks.length > 0 && asks.every(met);
+  // Hitting the goal also means giving nothing back on the sets it only asked you to match.
+  const dropped = goal ? goal.sets.map((g, i) => ({ g, set: item.sets[i], n: i + 1 }))
+    .filter(({ g, set }) => g.kind === 'hold' && set && isLoggedSet(set) && (set.weight < g.weight || (set.weight === g.weight && set.reps < g.reps))) : [];
+  const reached = asks.length > 0 && asks.every(met);
+  const hit = reached && !dropped.length;
   const bars = <SetBars sets={item.sets} last={reference} rule={rule} ladder={ladder} />;
 
   // Collapsed, a card shows only a result once the lift is finished; goals and counts live inside.
@@ -90,7 +94,7 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
             <div key={hit ? 'hit' : done ? 'missed' : 'aim'} className={`goal${!hit && done ? ' missed' : goal.stage === 'level' ? ' level' : ''}`}>
               <Icon name={hit ? 'circle-check' : done ? 'minus' : goal.stage === 'level' ? 'level' : 'target'} size={22} />
               <span>
-                {(hit || done) && <span className="eyebrow">{hit ? 'Goal hit' : asks.length > 1 && asks.some(met) ? `Goal missed, ${asks.filter(met).length} of ${asks.length} sets got there` : 'Goal missed'}</span>}
+                {(hit || done) && <span className="eyebrow">{hit ? 'Goal hit' : reached ? `Goal missed, set ${dropped.map(d => d.n).join(' and ')} dropped` : asks.length > 1 && asks.some(met) ? `Goal missed, ${asks.filter(met).length} of ${asks.length} sets got there` : 'Goal missed'}</span>}
                 <strong>{hit && !done ? 'Now match your other sets' : goal.title}</strong>
               </span>
             </div>
