@@ -60,7 +60,7 @@ export function Spark({ points, width = 84, height = 28 }) {
   const y = val => height - 5 - ((val - min) / span) * (height - 10);
   return (
     <svg width={width} height={height} aria-hidden="true">
-      <path d={shown.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.level).toFixed(1)}`).join('')} fill="none" stroke="var(--ghost)" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      <path className="draw" pathLength="1" d={shown.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.level).toFixed(1)}`).join('')} fill="none" stroke="var(--ghost)" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
       {shown.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.level)} r="3" fill={DOT_COLOR(p)} />)}
     </svg>
   );
@@ -153,7 +153,7 @@ export function LiftChart({ history }) {
           </g>
         ))}
         <line x1={x(active)} x2={x(active)} y1={14} y2={H - 26} stroke="var(--muted)" strokeWidth="1" />
-        <path d={shown.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)},${y(m.get(p)).toFixed(1)}`).join('')} fill="none" stroke="var(--bar)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path className="draw" pathLength="1" d={shown.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)},${y(m.get(p)).toFixed(1)}`).join('')} fill="none" stroke="var(--bar)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         {shown.map((p, i) => {
           return (
             <circle key={p.date + p.catId} cx={x(p)} cy={y(m.get(p))} r={i === index ? 6 : shown.length > 24 ? 3 : 4}

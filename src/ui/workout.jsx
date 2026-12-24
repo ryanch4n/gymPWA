@@ -27,8 +27,8 @@ function SetEditor({ set, index, goalSet, lastSet, progress, onLog }) {
   const dw = lastSet ? weight - lastSet.weight : 0;
   const dr = lastSet && !dw && reps > 0 ? reps - lastSet.reps : null;
   const sign = n => `${n > 0 ? '+' : '−'}${formatWeight(Math.abs(n))}`;
-  const weightNote = dw ? <b className={`num ${dw > 0 ? 't-level' : 't-down'}`}> {sign(dw)}</b> : null;
-  const repsNote = !dr ? null : <b className={`num ${dr > 0 ? 't-up' : 't-down'}`}> {sign(dr)}</b>;
+  const weightNote = dw ? <b key={dw} className={`num ${dw > 0 ? 't-level' : 't-down'}`}> {sign(dw)}</b> : null;
+  const repsNote = !dr ? null : <b key={dr} className={`num ${dr > 0 ? 't-up' : 't-down'}`}> {sign(dr)}</b>;
   const step = dir => setWeight(w => (dir > 0 ? nextWeight(progress.ladder, w) : previousWeight(progress.ladder, w)));
   return (
     <div className="editor">
@@ -87,7 +87,7 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
       {open && (
         <>
           {live && goal && (
-            <div className={`goal${!hit && done ? ' missed' : goal.stage === 'level' ? ' level' : ''}`}>
+            <div key={hit ? 'hit' : done ? 'missed' : 'aim'} className={`goal${!hit && done ? ' missed' : goal.stage === 'level' ? ' level' : ''}`}>
               <Icon name={hit ? 'circle-check' : done ? 'minus' : goal.stage === 'level' ? 'level' : 'target'} size={22} />
               <span>
                 {(hit || done) && <span className="eyebrow">{hit ? 'Goal hit' : asks.length > 1 && asks.some(met) ? `Goal missed, ${asks.filter(met).length} of ${asks.length} sets got there` : 'Goal missed'}</span>}

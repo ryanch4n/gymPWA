@@ -303,6 +303,55 @@ button.set-row:active { background: var(--raised); }
 @media (min-width: 640px) {
   .scroll, .bar, .sheet, .dock > *, .tabs, .toasts { max-width: 620px; margin-inline: auto; width: 100%; }
 }
+/* ---------- Motion: short, and only where something changed ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } }
+@keyframes settle { from { opacity: 0; transform: scale(.97); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes pulse { 50% { opacity: .55; } }
+
+/* Screens and their contents arrive */
+.app .scroll > * { animation: rise .28s var(--ease) backwards; }
+.app .scroll > :nth-child(2) { animation-delay: .03s; } .app .scroll > :nth-child(3) { animation-delay: .06s; }
+.app .scroll > :nth-child(4) { animation-delay: .09s; } .app .scroll > :nth-child(n+5) { animation-delay: .12s; }
+.list > li { animation: rise .26s var(--ease) backwards; }
+.list > li:nth-child(2) { animation-delay: .025s; } .list > li:nth-child(3) { animation-delay: .05s; } .list > li:nth-child(4) { animation-delay: .075s; }
+.list > li:nth-child(5) { animation-delay: .1s; } .list > li:nth-child(6) { animation-delay: .125s; } .list > li:nth-child(n+7) { animation-delay: .15s; }
+.lift { animation: rise .28s var(--ease) backwards; }
+.lift:nth-child(2) { animation-delay: .03s; } .lift:nth-child(3) { animation-delay: .06s; } .lift:nth-child(4) { animation-delay: .09s; } .lift:nth-child(n+5) { animation-delay: .12s; }
+.tabs button[aria-current] svg { animation: pop .3s var(--ease); }
+
+/* Touch answers back */
+.row, .lift .toggle, .set-row, .icon-btn, .stepper button, .tabs button, .dock button { transition: background-color .3s, opacity .3s, transform .16s var(--ease); }
+button.row:active, .lift .toggle:active, button.set-row:active { opacity: .55; transition-duration: 0s; }
+.icon-btn:active, .stepper button:active, .chip:active, .dock button:active, .tabs button:active { transform: scale(.9); transition-duration: 0s; }
+.seg button, .effort button, .chip { transition: background-color .18s, color .18s, transform .16s var(--ease); }
+.seg button:active, .effort button:active { transform: scale(.95); }
+
+/* A lift opens, a set lands */
+.lift.open .goal, .lift.open .sets { animation: rise .24s var(--ease) backwards; }
+.lift.open .sets { animation-delay: .04s; }
+.set-row.done .idx { animation: pop .32s var(--ease); }
+.set-row .today .v { animation: settle .26s var(--ease); }
+.stepper .label b { display: inline-block; animation: pop .3s var(--ease); }
+.set-row .today .by { animation: fade .3s .1s backwards; }
+.result { animation: rise .3s var(--ease) backwards; }
+.headline { animation: rise .34s var(--ease) backwards; }
+.dots > * { animation: pop .3s var(--ease) backwards; }
+.dots > :nth-child(2) { animation-delay: .03s; } .dots > :nth-child(3) { animation-delay: .06s; } .dots > :nth-child(4) { animation-delay: .09s; }
+.dots > :nth-child(5) { animation-delay: .12s; } .dots > :nth-child(n+6) { animation-delay: .15s; }
+
+/* Charts draw themselves */
+path.draw { stroke-dasharray: 1; animation: draw .6s var(--ease) backwards; }
+path.draw ~ circle { animation: fade .3s .25s backwards; }
+
+/* Rest timer */
+.dock .running, .dock .idle { animation: rise .26s var(--ease); }
+.dock .track i { transition: transform .25s linear, background-color .3s; }
+.dock .clock { transition: color .3s; }
+.dock.ending .clock { animation: pulse 1s ease-in-out infinite; }
+.dock.over .clock { animation: pop .4s var(--ease); }
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
