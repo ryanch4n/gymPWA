@@ -65,9 +65,8 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
   };
   const bars = <SetBars sets={item.sets} last={reference} rule={rule} ladder={ladder} />;
 
-  const status = done ? <Verdict point={point} />
-    : logged ? <span className="small muted">{logged} of {count(item.sets.length, 'set')}</span>
-    : <span className="small muted">{!live ? 'No sets' : goal ? goal.short : 'First time'}</span>;
+  // Collapsed, a card shows only a result once the lift is finished; goals and counts live inside.
+  const status = done ? <Verdict point={point} /> : null;
 
   return (
     <section className={`lift${open ? ' open' : ''}`} aria-label={item.name} data-lift={item.id}>
@@ -76,7 +75,7 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
           <span className="grow" style={{ flex: 1, minWidth: 0 }}>
             <h2 className={open ? '' : 'clip'}>{item.name}</h2>
             {!open && !live && logged > 0 && <span className="small muted num" style={{ display: 'block' }}>{describeSets(item.sets.filter(isLoggedSet))}</span>}
-            {!open && <span style={{ display: 'block', marginTop: 2 }}>{status}</span>}
+            {!open && status && <span style={{ display: 'block', marginTop: 2 }}>{status}</span>}
           </span>
           {bars}
         </button>

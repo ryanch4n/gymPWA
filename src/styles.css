@@ -198,8 +198,7 @@ button.row:active { background: var(--raised); }
 .lift { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; overflow: hidden; }
 .lift > .head { display: flex; align-items: center; }
 .lift .toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 14px 0 14px 16px; min-height: 68px; }
-.lift .toggle h2 { font-size: 17px; }
-.lift.open .toggle h2 { font-size: 20px; }
+.lift .toggle h2 { font-size: 18px; }
 .goal { padding: 0 16px 12px; }
 .goal strong { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 680; }
 .goal.level { margin: 0 16px 12px; padding: 12px; border-radius: 12px; background: var(--level-wash); }
