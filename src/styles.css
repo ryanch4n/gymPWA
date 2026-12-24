@@ -23,7 +23,7 @@
   --bg: #f4f4f5; --surface: #ffffff; --raised: #f4f4f5; --button: #e4e4e7; --line: #e4e4e7;
   --text: #09090b; --muted: #52525b;
   --chalk: #52525b; --ghost: #d4d4d8; --bar: #a1a1aa;
-  --up: #15803d; --down: #b91c1c; --down-mark: #dc2626; --level: #854d0e; --level-mark: #a16207; --danger: #b91c1c;
+  --up: #15803d; --down: #b91c1c; --down-mark: #dc2626; --level: #854d0e; --level-mark: #eab308; --danger: #b91c1c;
   --level-wash: rgb(234 179 8 / .18);
   --accent: #2563eb; --primary: #2563eb; --on-primary: #ffffff;
   --e0: #2563eb; --e1: #eab308; --e2: #ea580c;
@@ -247,7 +247,7 @@ button.set-row:active { background: var(--raised); }
 .effort button[aria-checked=true] { color: #fff; font-weight: 700; }
 .effort button:nth-child(1)[aria-checked=true] { background: var(--e0); color: #fff; }
 /* Deeper than the dots so white text stays readable on them */
-.effort button:nth-child(2)[aria-checked=true] { background: #ca8a04; }
+.effort button:nth-child(2)[aria-checked=true] { background: #eab308; text-shadow: 0 1px 1px rgb(0 0 0 / .28); }
 .effort button:nth-child(3)[aria-checked=true] { background: #ea580c; }
 .effort button::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 6px; }
 .effort button:nth-child(1)::before { background: var(--e0); } .effort button:nth-child(2)::before { background: var(--e1); } .effort button:nth-child(3)::before { background: var(--e2); }
@@ -333,7 +333,7 @@ button.row:active, .lift .toggle:active, button.set-row:active { opacity: .55; t
 .lift.open .goal, .lift.open .sets { animation: rise .24s var(--ease) backwards; }
 .lift.open .sets { animation-delay: .04s; }
 .set-row .today .v { animation: settle .26s var(--ease); }
-.stepper .label b { display: inline-block; animation: pop .3s var(--ease); }
+.stepper .label b { display: inline-block; margin-left: 4px; animation: pop .3s var(--ease); }
 .set-row .today .by { animation: fade .3s .1s backwards; }
 .result { animation: rise .3s var(--ease) backwards; }
 .headline { animation: rise .34s var(--ease) backwards; }
