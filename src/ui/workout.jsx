@@ -56,6 +56,9 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
   const { goal, reference, rule, ladder } = progress;
   const point = progress.live;
   const active = editing != null ? editing : item.sets.findIndex(s => !isLoggedSet(s));
+  // The goal is hit once every set it asks more of is logged at or past its target.
+  const asks = goal ? goal.sets.map((g, i) => ({ g, set: item.sets[i] })).filter(e => e.g.kind !== 'hold' && e.g.kind !== 'clean') : [];
+  const hit = asks.length > 0 && asks.every(({ g, set }) => set && isLoggedSet(set) && set.weight >= g.weight && set.reps >= g.reps);
   const [preview, setPreview] = useState(null);
   const previewMove = last => {
     if (!preview || !last || !(preview.reps > 0)) return null;
@@ -84,9 +87,10 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
         <>
           {live && !done && (goal ? (
             <div className={`goal${goal.stage === 'level' ? ' level' : ''}`}>
-              <strong>{goal.stage === 'level' && <Icon name="level" size={18} />}{goal.title}</strong>
+              <Icon name={hit ? 'circle-check' : goal.stage === 'level' ? 'level' : 'target'} size={22} />
+              <span><span className="eyebrow">{hit ? 'Goal hit' : "Today's goal"}</span><strong>{hit ? 'Now match your other sets' : goal.title}</strong></span>
             </div>
-          ) : <div className="goal"><strong>First time</strong></div>)}
+          ) : <div className="goal"><Icon name="target" size={22} /><span><span className="eyebrow">Today's goal</span><strong>Find a weight for {rule.restart} or more reps</strong></span></div>)}
           <div className="sets">
             <div className="set-row head"><span /><span>Last time</span><span>{live ? 'Today' : 'This day'}</span><span /></div>
             {item.sets.map((set, i) => {
@@ -98,7 +102,12 @@ function LiftCard({ item, index, open, live, progress, editing, onEditSet, onTog
                     aria-label={`Set ${i + 1}, ${isDone ? `logged ${weightLabel(set.weight)} by ${set.reps}` : 'not logged'}. ${last ? `Last time ${weightLabel(last.weight)} by ${last.reps}` : ''}`}>
                     <span className={`idx num${isDone ? ` e${set.effort || 0}` : ''}`}>{i + 1}</span>
                     <span className="last num">{last ? `${weightLabel(last.weight)} × ${last.reps}` : 'None'}</span>
-                    <span className="today num">{active === i ? null : isDone ? `${weightLabel(set.weight)} × ${set.reps}` : <span className="muted">{set.weight > 0 ? `${formatWeight(set.weight)} ×` : ''}</span>}</span>
+                    <span className="today num">{active === i ? null : isDone ? `${weightLabel(set.weight)} × ${set.reps}` : (() => {
+                      // An open slot shows what to aim for: the reps to beat are green, the ones to match are grey.
+                      const g = live && goal && goal.sets[i];
+                      if (!g) return <span className="muted">{set.weight > 0 ? `${formatWeight(set.weight)} ×` : ''}</span>;
+                      return <span className="aim">{weightLabel(g.weight)} × <span className={g.kind === 'hold' ? '' : g.kind === 'level' ? 't-level' : 't-up'}>{g.reps}</span></span>;
+                    })()}</span>
                     <span className="delta num">{active === i && <Delta move={previewMove(last)} />}{active !== i && isDone && point && <Delta move={point.perSet[i]} />}{active !== i && isDone && <span className={`effort-word e-text${set.effort || 0}`}>{EFFORT_LABELS[set.effort || 0]}</span>}</span>
                   </button>
                   {active === i && (

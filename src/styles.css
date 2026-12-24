@@ -199,10 +199,14 @@ button.row:active { background: var(--raised); }
 .lift > .head { display: flex; align-items: center; }
 .lift .toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 14px 0 14px 16px; min-height: 68px; }
 .lift .toggle h2 { font-size: 18px; }
-.goal { padding: 0 16px 12px; }
-.goal strong { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 680; }
-.goal.level { margin: 0 16px 12px; padding: 12px; border-radius: 12px; background: var(--level-wash); }
-.goal.level strong { color: var(--level); }
+.goal { display: flex; align-items: center; gap: 12px; margin: 0 16px 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--up) 13%, transparent); }
+.goal > svg { flex: none; color: var(--up); }
+.goal .eyebrow { display: block; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--up); }
+.goal strong { display: block; font-size: 16px; font-weight: 680; }
+.goal.level { background: var(--level-wash); }
+.goal.level > svg, .goal.level .eyebrow { color: var(--level); }
+.set-row .today .aim { font-weight: 500; color: var(--muted); }
+.set-row .today .aim .t-up, .set-row .today .aim .t-level { font-weight: 700; }
 .sets { padding: 0 8px 10px; }
 .set-row { width: 100%; display: grid; grid-template-columns: 34px 1fr 1fr 74px; align-items: center; min-height: 48px; padding: 0 8px; border-radius: 12px; }
 .set-row.head { min-height: 26px; font-size: 13px; color: var(--muted); }
