@@ -20,8 +20,34 @@ function Action({ icon, title, note, onClick, danger }) {
   );
 }
 
+// Ask the server for a newer build now, instead of waiting for the app to notice one on its own.
+async function fetchUpdate(toast) {
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) throw new Error('no worker');
+    await reg.update();
+    const next = reg.installing || reg.waiting;
+    if (next) {
+      toast('Getting the new version');
+      await new Promise(done => {
+        next.addEventListener('statechange', () => { if (next.state === 'activated' || next.state === 'redundant') done(); });
+        setTimeout(done, 15000);
+      });
+      if (next.state === 'activated') location.reload();
+      else toast('The new version is not ready yet. Try again in a minute.');
+      return;
+    }
+    const builds = (await caches.keys()).filter(k => /^gym-[0-9a-f]{10}$/.test(k));
+    if (builds.length && builds[builds.length - 1] !== `gym-${__BUILD__}`) location.reload();
+    else toast('This is the latest version');
+  } catch (e) {
+    toast('Could not check. Are you online?');
+  }
+}
+
 export function SettingsPage() {
   const { data, close, settings, saveSettings, theme, setTheme, exportBackup, importBackup, resetAll, undoBigChange, toast } = useApp();
+  const checkForUpdate = () => fetchUpdate(toast);
   const rule = getRule(data);
   const supported = 'Notification' in window;
   const [alerts, setAlerts] = useState(() => supported && Notification.permission === 'granted' && localStorage.getItem('gym_notif') === 'true');
@@ -79,7 +105,10 @@ export function SettingsPage() {
           <Action icon="trash-2" danger title="Erase everything" onClick={resetAll} />
         </ul>
       </section>
-      <p className="tiny muted" style={{ margin: '24px 4px 0' }}>Version {__BUILD__}</p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '24px 4px 0' }}>
+        <span className="tiny muted grow">Version {__BUILD__}</span>
+        <button className="btn compact" onClick={checkForUpdate}>Check for updates</button>
+      </div>
     </Page>
   );
 }

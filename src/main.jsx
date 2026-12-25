@@ -441,6 +441,7 @@ function App({ initial }) {
     const look = () => document.visibilityState === 'visible' && navigator.serviceWorker.getRegistration().then(reg => reg && reg.update()).then(check).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', check);
     document.addEventListener('visibilitychange', look);
+    setInterval(look, 5 * 60 * 1000);   // and every few minutes while it stays open
     navigator.serviceWorker.register('sw.js').then(look).catch(() => {});
   }, []);
 
