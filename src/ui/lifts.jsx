@@ -119,7 +119,7 @@ export function LiftPage({ exId }) {
               <div className="tiny muted num" style={{ display: 'flex', gap: 6, marginTop: 3 }}>{goal.sets.map((s, i) => <span key={i} style={{ width: 18 }}>{s.reps}</span>)}</div>
             </div>
           </div>
-          {points.length > 1 && <section className="section"><header><h2>Progress</h2></header><div className="card"><LiftChart key={exId} history={progress} /></div></section>}
+          {points.length > 1 && <section className="section"><header><h2>Progress</h2></header><div className="card"><LiftChart key={`${exId}-${points.length}`} history={progress} /></div></section>}
           <section className="section"><header><h2>Records</h2></header><Records progress={progress} /></section>
           <section className="section">
             <header><h2>History</h2><span className="small muted">{count(points.length, 'session')}</span></header>

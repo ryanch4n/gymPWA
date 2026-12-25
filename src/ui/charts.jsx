@@ -114,6 +114,10 @@ export function LiftChart({ history }) {
   const index = picked != null && picked < shown.length ? picked : shown.length - 1;
   const active = shown[index];
 
+  // A scroll that starts on the chart touches a point on its way past; put the highlight back where it was.
+  const before = useRef(null);
+  const press = e => { before.current = picked; pick(e); };
+  const scrolledAway = () => setPicked(before.current);
   const pick = e => {
     const box = svg.current.getBoundingClientRect();
     const px = ((e.clientX - box.left) / box.width) * W;
@@ -134,7 +138,7 @@ export function LiftChart({ history }) {
     <div>
       <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
         <Segmented label="Period" options={RANGES} value={months} onChange={v => { setMonths(v); setPicked(null); }} />
-        <Segmented label="Measure" options={(bodyweight ? ['reps'] : ['level', 'e1rm', 'volume']).map(k => ({ value: k, label: METRICS[k].label }))} value={metric} onChange={setMetric} />
+        <Segmented label="Measure" options={(bodyweight ? ['reps'] : ['level', 'e1rm', 'volume']).map(k => ({ value: k, label: METRICS[k].label }))} value={metric} onChange={v => { setMetric(v); setPicked(null); }} />
       </div>
       <div className="readout" aria-live="polite">
         <div><b className="num">{m.get(active).toLocaleString('en-US', { minimumFractionDigits: m.digits, maximumFractionDigits: m.digits })}</b> <span className="muted small">{m.unit}, {formatMonthDay(active.date)}</span></div>
@@ -144,7 +148,7 @@ export function LiftChart({ history }) {
           return <span className={`strong num ${d > 0 ? 't-up' : d < 0 ? 't-down' : 't-same'}`}>{d > 0 ? '↑ +' : d < 0 ? '↓ −' : 'No change'}{d ? `${Math.abs(d).toLocaleString('en-US')} ${m.unit}` : ''}</span>;
         })()}</div>
       </div>
-      <svg ref={svg} className="chart" viewBox={`0 0 ${W} ${H}`} width="100%" role="img" tabIndex="0" onPointerDown={pick} onPointerMove={e => (e.pointerType === 'mouse' || e.buttons) && pick(e)} onKeyDown={onKey}
+      <svg ref={svg} className="chart" viewBox={`0 0 ${W} ${H}`} width="100%" role="img" tabIndex="0" onPointerDown={press} onPointerCancel={scrolledAway} onPointerMove={e => (e.pointerType === 'mouse' || e.buttons) && pick(e)} onKeyDown={onKey}
         aria-label={`${m.label} from ${formatMonthDay(shown[0].date)} to ${formatMonthDay(shown[shown.length - 1].date)}. Every session is listed below.`}>
         {ticks.map(t => (
           <g key={t}>
