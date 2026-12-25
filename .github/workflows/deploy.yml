@@ -1,0 +1,87 @@
+# Builds the app from this private repository and publishes only the built site to the public deployment repository,
+# which GitHub Pages serves. See DEPLOYMENT.md.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# This workflow's own token only reads this repository. Writing to the deployment repository uses DEPLOY_TOKEN.
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEPLOY_REPO: ${{ vars.DEPLOY_REPO }}   # owner/name of the public deployment repository
+      PAGES_URL: ${{ vars.PAGES_URL }}       # optional; only needed with a custom domain
+    steps:
+      - name: Check the configuration
+        env:
+          HAS_TOKEN: ${{ secrets.DEPLOY_TOKEN != '' }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$DEPLOY_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "Set the repository variable DEPLOY_REPO to owner/name of the public deployment repository."
+          [ "${DEPLOY_REPO,,}" != "${GITHUB_REPOSITORY,,}" ] || fail "DEPLOY_REPO is this source repository. It must be the separate public one."
+          [ "$HAS_TOKEN" = "true" ] || fail "Add the repository secret DEPLOY_TOKEN (see DEPLOYMENT.md)."
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:site
+
+      - name: Publish to the deployment repository
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$DEPLOY_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" clone --depth 1 "https://github.com/$DEPLOY_REPO.git" "$RUNNER_TEMP/site" \
+            || { echo "::error::Could not clone $DEPLOY_REPO. Check that it exists and that DEPLOY_TOKEN has not expired and has Contents read/write on it."; exit 1; }
+          cd "$RUNNER_TEMP/site"
+          git checkout -B main
+          # Replace everything with this build, so files dropped from the app are dropped from the site too.
+          git rm -rq --ignore-unmatch .
+          cp -a "$GITHUB_WORKSPACE/dist/." .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The site is already up to date."
+          else
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -qm "Deploy build $(grep -oP "BUILD = '\K[0-9a-f]+" sw.js)"
+            git -c http.extraheader="$auth" push origin HEAD:main \
+              || { echo "::error::Could not push to $DEPLOY_REPO. DEPLOY_TOKEN needs Contents read/write on that repository."; exit 1; }
+          fi
+
+      - name: Wait for GitHub Pages to serve this build
+        run: |
+          build=$(grep -oP "BUILD = '\K[0-9a-f]+" dist/sw.js)
+          owner=${DEPLOY_REPO%%/*}; name=${DEPLOY_REPO#*/}
+          if [ -z "$PAGES_URL" ]; then
+            if [ "${name,,}" = "${owner,,}.github.io" ]; then PAGES_URL="https://$name/"; else PAGES_URL="https://${owner,,}.github.io/$name/"; fi
+          fi
+          PAGES_URL="${PAGES_URL%/}/"
+          for i in $(seq 1 30); do
+            if curl -fsSL "${PAGES_URL}sw.js?t=$(date +%s)" | grep -q "$build" \
+              && curl -fsSL "${PAGES_URL}?t=$(date +%s)" | grep -q "$build"; then
+              echo "### Deployed build \`$build\` to $PAGES_URL" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Pushed build $build to $DEPLOY_REPO, but $PAGES_URL is not serving it after 5 minutes. Check that Pages is enabled there (Settings > Pages > Deploy from a branch > main, / (root))."
+          exit 1
