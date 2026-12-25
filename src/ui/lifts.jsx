@@ -129,7 +129,7 @@ export function LiftPage({ exId }) {
                     title: `${ex.name}, ${formatDate(p.date)}`,
                     items: [
                       { icon: 'list', label: `Open the ${getCategoryName(p.catId)} workout`, onClick: () => open('review', { catId: p.catId, date: p.date }) },
-                      { icon: 'trash-2', label: 'Delete this session', danger: true, onClick: () => deleteSession(exId, p.session) }
+                      { icon: 'trash-2', label: 'Delete this lift from that day', danger: true, onClick: () => deleteSession(exId, p.session) }
                     ]
                   })}>
                     <span className="grow">

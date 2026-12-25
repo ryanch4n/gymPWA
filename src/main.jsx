@@ -259,7 +259,7 @@ function App({ initial }) {
     getLibrary(d).forEach(ex => { ex.sessions = ex.sessions.filter(s => !(s.date === date && s.catId === catId)); });
     setWorkoutMinutes(d, catId, date, null);
   });
-  const deleteSession = (exId, session) => changeWithUndo('Session deleted', d => {
+  const deleteSession = (exId, session) => changeWithUndo('Lift removed from that day', d => {
     const ex = getExercise(d, exId);
     ex.sessions = ex.sessions.filter(s => !(s.date === session.date && s.catId === session.catId));
   });
