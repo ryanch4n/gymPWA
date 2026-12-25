@@ -56,15 +56,6 @@ export function TodayPage() {
 
   return (
     <Page title="Home" sub={formatWeekdayDate(today)} right={<IconButton icon="settings" label="Settings" onClick={() => open('settings')} />}>
-      {draft && (
-        <section className="card next" style={{ marginBottom: 12 }}>
-          <p className="small muted">In progress{draft.date !== today ? `, from ${formatWeekdayDate(draft.date)}` : ''}</p>
-          <h2>{getCategoryName(draft.catId)}</h2>
-          <p className="muted" style={{ margin: '6px 0 16px' }}>{liftsDone(draft)}</p>
-          <button className="btn primary block" onClick={openWorkout}><Icon name="play" size={18} /> Resume workout</button>
-        </section>
-      )}
-
       <section className="section" style={{ marginTop: 8 }}><header><h2>This week</h2></header><Week today={today} /></section>
 
       <section className="section">

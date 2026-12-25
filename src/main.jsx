@@ -2,7 +2,7 @@ import { installEdgeSwipe } from './ui/swipe.js';
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  V1_BACKUP_KEY, todayStr, formatDate, loadData, saveData, loadDraft, saveDraft, clearDraft, emptyData, ensureData, deepClone, uuid,
+  V1_BACKUP_KEY, todayStr, formatDate, formatWeekdayDate, loadData, saveData, loadDraft, saveDraft, clearDraft, emptyData, ensureData, deepClone, uuid,
   fetchBundledData, readImport, mergeCategoryIntoData, countSessions, getLibrary, getExercise, getTemplateIds, getCategoryName, getWorkoutEntries,
   setExerciseTemplates, mergeExercises, upsertCardioEntry, removeCardioEntry, saveUndoPoint, loadUndoPoint, clearUndoPoint, describeMerges
 } from './data.js';
@@ -101,7 +101,7 @@ function ActiveBar() {
     <button className="active-bar" onClick={openWorkout}>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span className="strong clip" style={{ display: 'block' }}>{getCategoryName(draft.catId)} in progress</span>
-        <span className="small num">{left > 0 ? `Rest ${formatClock(Math.ceil(left))}` : liftsDone(draft)}</span>
+        {left > 0 ? <span className="small num">Rest {formatClock(Math.ceil(left))}</span> : draft.date !== todayStr() ? <span className="small">From {formatWeekdayDate(draft.date)}</span> : null}
       </span>
       <span className="btn compact">Resume</span>
     </button>
@@ -469,7 +469,7 @@ function App({ initial }) {
             {tab === 'today' && <TodayPage />}
             {tab === 'lifts' && <LiftsPage filter={filter} setFilter={setFilter} />}
             {tab === 'history' && <HistoryPage day={day} setDay={setDay} />}
-            {draft && tab !== 'today' && <ActiveBar />}
+            {draft && <ActiveBar />}
             <nav className="tabs" aria-label="Main">
               {TABS.map(t => (
                 <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { if (t.id === 'history') setDay(null); setTab(t.id); }}>
