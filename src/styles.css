@@ -204,6 +204,7 @@ button.row:active { background: var(--raised); }
 .lift .toggle h2 { font-size: 18px; }
 .ord { display: inline-block; margin-left: 7px; padding: 0 6px; border-radius: 6px; background: var(--raised); color: var(--muted); font-size: 13px; font-weight: 650; line-height: 20px; vertical-align: 2px; letter-spacing: 0; }
 .set-row.head .ord, .list .ord { vertical-align: 0; }
+.ord.lead { margin-left: 0; margin-right: 7px; vertical-align: 0; }
 .set-row.head > * { white-space: nowrap; }
 .set-row.head .ord { margin-left: 5px; padding: 0 5px; }
 .lift.finished { border-color: color-mix(in srgb, var(--up) 55%, var(--line)); }

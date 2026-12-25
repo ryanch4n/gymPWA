@@ -138,7 +138,7 @@ export function LiftChart({ history }) {
       </div>
       <div className="readout" aria-live="polite">
         <div><b className="num">{m.get(active).toLocaleString('en-US', { minimumFractionDigits: m.digits, maximumFractionDigits: m.digits })}</b> <span className="muted small">{m.unit}, {formatMonthDay(active.date)}</span></div>
-        <div className="small" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><span>{describeSets(active.sets)}</span>{metric === 'level' ? <Verdict point={active} /> : (() => {
+        <div className="small" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><span>{active.session && active.session.order > 0 ? <span className="ord num lead" aria-label={`Lift number ${active.session.order} of the day, `}>#{active.session.order}</span> : null}{describeSets(active.sets)}</span>{metric === 'level' ? <Verdict point={active} /> : (() => {
           const d = index > 0 ? Math.round(m.get(active) - m.get(shown[index - 1])) : 0;
           if (!index) return null;
           return <span className={`strong num ${d > 0 ? 't-up' : d < 0 ? 't-down' : 't-same'}`}>{d > 0 ? '↑ +' : d < 0 ? '↓ −' : 'No change'}{d ? `${Math.abs(d).toLocaleString('en-US')} ${m.unit}` : ''}</span>;
