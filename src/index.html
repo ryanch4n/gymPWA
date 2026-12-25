@@ -22,7 +22,7 @@
   var t = 'system';
   try { t = localStorage.getItem('gym_theme') || 'system'; } catch (e) {}
   var light = t === 'light' || (t !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
-  document.documentElement.className = light ? 'light' : 'dark';
+  document.documentElement.className = (light ? 'light' : 'dark') + (typeof document.startViewTransition === 'function' ? ' vt' : '');
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f5' : '#09090b';
   document.querySelector('meta[name=color-scheme]').content = light ? 'light' : 'dark';
   document.documentElement.style.backgroundColor = light ? '#f4f4f5' : '#09090b';

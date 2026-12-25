@@ -100,8 +100,8 @@ function ActiveBar() {
   return (
     <button className="active-bar" onClick={openWorkout}>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span className="strong clip" style={{ display: 'block' }}>{getCategoryName(draft.catId)} in progress</span>
-        {left > 0 ? <span className="small num">Rest {formatClock(Math.ceil(left))}</span> : draft.date !== todayStr() ? <span className="small">From {formatWeekdayDate(draft.date)}</span> : null}
+        <span className="strong clip ab-title" style={{ display: 'block', width: 'fit-content', maxWidth: '100%' }}>{getCategoryName(draft.catId)} in progress</span>
+        {left > 0 ? <span className="small num ab-rest" style={{ display: 'block', width: 'fit-content' }}>Rest {formatClock(Math.ceil(left))}</span> : draft.date !== todayStr() ? <span className="small">From {formatWeekdayDate(draft.date)}</span> : null}
       </span>
       <span className="btn compact">Resume</span>
     </button>
@@ -113,7 +113,7 @@ const TABS = [{ id: 'today', label: 'Home', icon: 'house' }, { id: 'lifts', labe
 const systemLight = matchMedia('(prefers-color-scheme: light)');
 function applyTheme(theme) {
   const light = theme === 'light' || (theme !== 'dark' && systemLight.matches);
-  document.documentElement.className = light ? 'light' : 'dark';
+  document.documentElement.className = (light ? 'light' : 'dark') + (typeof document.startViewTransition === 'function' ? ' vt' : '');
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f5' : '#09090b';
   const scheme = document.querySelector('meta[name=color-scheme]');
   if (scheme) scheme.content = light ? 'light' : 'dark';

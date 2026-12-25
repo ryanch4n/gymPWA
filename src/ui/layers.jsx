@@ -1,6 +1,15 @@
 // Pages and sheets that open on top of the tabs, tied to the browser's history so the back gesture always closes the
 // thing on top and never anything underneath it.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+
+// Where the browser can do it, the live workout and its "in progress" banner are one element changing shape: the
+// browser pictures the screen before and after and moves each shared piece from one place to the other.
+const MORPHS = new Set(['workout']);
+const canMorph = () => typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const morph = change => {
+  try { document.startViewTransition(() => flushSync(change)); } catch (e) { change(); }
+};
 
 const LEAVE_MS = 280;
 
@@ -15,7 +24,8 @@ export function useLayers(onOpen) {
     onOpen();
     const layer = { key: ++seq.current, type, params, from: document.activeElement };
     live.current = [...live.current, layer];
-    setLayers(l => [...l, layer]);
+    const add = () => setLayers(l => [...l, layer]);
+    if (MORPHS.has(type) && canMorph()) morph(add); else add();
     history.pushState({ depth: live.current.length }, '');
   }, []);
 
@@ -53,7 +63,8 @@ export function useLayers(onOpen) {
       live.current = current.slice(0, depth);
       gone.forEach(l => { delete guards.current[l.key]; });
       const keys = new Set(gone.map(l => l.key));
-      if (request) { // a button closed it, so animate; after a back gesture the page has already slid away
+      if (request && gone.some(l => MORPHS.has(l.type)) && canMorph()) morph(() => setLayers(ls => ls.filter(l => !keys.has(l.key))));
+      else if (request) { // a button closed it, so animate; after a back gesture the page has already slid away
         setLayers(ls => ls.map(l => (keys.has(l.key) ? { ...l, leaving: true } : l)));
         setTimeout(() => setLayers(ls => ls.filter(l => !keys.has(l.key))), LEAVE_MS);
       } else setLayers(ls => ls.filter(l => !keys.has(l.key)));

@@ -172,6 +172,31 @@ button.row:active { background: var(--raised); }
 
 @keyframes in-right { from { transform: translateX(100%); } }
 @keyframes out-right { to { transform: translateX(100%); } }
+/* With view transitions the browser does the morph itself, piece by piece, so the stand-in above is switched off. */
+.vt .layer.up > .page, .vt .layer.up > .page::after { animation: none; }
+.active-bar { view-transition-name: wk-bar; }
+.active-bar .ab-title { view-transition-name: wk-title; }
+.active-bar .ab-rest { view-transition-name: wk-rest; }
+.active-bar .btn { view-transition-name: wk-action; }
+/* Only one element may hold a name at a time: while the workout is open its header has them, not the banner beneath. */
+body:has(.layer.up) .active-bar, body:has(.layer.up) .active-bar * { view-transition-name: none; }
+.layer.up > .page > .bar { view-transition-name: wk-bar; }
+.layer.up > .page > .bar h1 { view-transition-name: wk-title; width: fit-content; max-width: 100%; }
+.layer.up > .page > .bar .btn.primary { view-transition-name: wk-action; }
+.layer.up > .page > .dock .clock { view-transition-name: wk-rest; }
+.layer.up > .page > .scroll { view-transition-name: wk-body; }
+::view-transition-group(*) { animation-duration: .42s; animation-timing-function: cubic-bezier(.3, .7, .1, 1); }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: .42s; animation-timing-function: cubic-bezier(.3, .7, .1, 1); }
+/* Text keeps its proportions while it travels and resizes, instead of stretching to the box. */
+::view-transition-old(wk-title), ::view-transition-new(wk-title), ::view-transition-old(wk-rest), ::view-transition-new(wk-rest) { height: 100%; width: auto; object-fit: contain; object-position: left center; }
+/* The lifts clear out quickly, so the pieces that travel are not seen through a double exposure. */
+::view-transition-old(wk-body) { animation: body-away .14s linear both; }
+::view-transition-new(wk-body) { animation: body-back .42s linear both; }
+::view-transition-old(root) { animation-duration: .14s; }
+::view-transition-new(root) { animation-duration: .2s; }
+::view-transition-group(wk-bar), ::view-transition-group(wk-title), ::view-transition-group(wk-rest), ::view-transition-group(wk-action) { z-index: 5; }
+@keyframes body-away { to { opacity: 0; } }
+@keyframes body-back { from, 45% { opacity: 0; } }
 @keyframes from-bar { from { clip-path: var(--to-bar); } to { clip-path: inset(0 0 0 0 round 0px); } }
 @keyframes to-bar { from { clip-path: inset(0 0 0 0 round 0px); } to { clip-path: var(--to-bar); } }
 @keyframes bar-tint { from, 45% { opacity: 0; } to { opacity: 1; } }
@@ -393,5 +418,6 @@ path.draw ~ circle { animation: fade .3s .25s backwards; }
 .dock.over .clock { animation: pop .4s var(--ease); }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
