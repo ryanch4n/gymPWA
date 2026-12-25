@@ -172,7 +172,7 @@ export function compareSets(sets, reference, rule, ladder, { partial = false } =
     const net = moved.reduce((sum, m) => sum + m.reps, 0);
     if (moved.length === 1) detail = `Set ${moved[0].index + 1} ${signed(net)}`;
     else if (net !== 0) detail = `${net > 0 ? '+' : '−'}${plural(Math.abs(net), 'rep')}`;
-    else if (moved.length) detail = 'reps moved between sets';
+    else if (moved.length) detail = 'reps shifted';
     else {
       const effort = matched.reduce((sum, m) => sum + sets[m.index].effort - reference[m.index].effort, 0);
       detail = effort < 0 ? 'cleaner' : effort > 0 ? 'harder' : '';
