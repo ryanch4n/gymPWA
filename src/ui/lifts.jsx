@@ -1,4 +1,5 @@
 // The library: every lift, one lift's page, its settings, the picker, and the order of a workout.
+import { SetTable } from './workout.jsx';
 import { useMemo, useState } from 'react';
 import {
   CATEGORIES, normalizeName, getSortedLibrary, getExercise, getTemplateIds, getTemplateExercises, getExerciseCategoryIds, getCategoryName,
@@ -123,10 +124,11 @@ export function LiftPage({ exId }) {
           <section className="section">
             <header><h2>History</h2><span className="small muted">{count(points.length, 'session')}</span></header>
             <ul className="list">
-              {[...points].reverse().map(p => (
+              {[...points].reverse().map((p, k) => (
                 <li key={p.date + p.catId}>
                   <button className="row" onClick={() => open('menu', {
                     title: `${ex.name}, ${formatDate(p.date)}`,
+                    top: <SetTable point={p} lastOrder={(points[points.length - 2 - k] || {}).session && points[points.length - 2 - k].session.order} />,
                     items: [
                       { icon: 'list', label: `Open the ${getCategoryName(p.catId)} workout`, onClick: () => open('review', { catId: p.catId, date: p.date }) },
                       { icon: 'trash-2', label: 'Delete this lift from that day', danger: true, onClick: () => deleteSession(exId, p.session) }

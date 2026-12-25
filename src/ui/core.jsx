@@ -90,10 +90,11 @@ export function ConfirmSheet({ title, message, confirm, danger, onConfirm, cance
   );
 }
 
-export function MenuSheet({ title, items }) {
+export function MenuSheet({ title, items, top = null }) {
   const { close } = useApp();
   return (
     <Sheet title={title}>
+      {top}
       <ul className="menu" style={{ margin: '0 -20px' }}>
         {items.filter(Boolean).map(item => (
           <li key={item.label}>

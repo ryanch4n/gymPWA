@@ -59,6 +59,28 @@ function Delta({ move }) {
   return <span className={`t-${tone}`}>{text}</span>;
 }
 
+// A finished session's sets beside the ones they are compared with, read-only. `point` is one entry of a lift's progress.
+export function SetTable({ point, lastOrder = null }) {
+  const ord = getPositiveOrder(point.session && point.session.order);
+  const ordTag = n => (n ? <span className="ord num">#{n}</span> : null);
+  return (
+    <div className="sets plain">
+      <div className="set-row head"><span /><span>Last time{ordTag(getPositiveOrder(lastOrder))}</span><span>This day{ordTag(ord)}</span><span /></div>
+      {point.sets.map((set, i) => {
+        const last = point.reference[i];
+        return (
+          <div key={i} className="set-row done">
+            <span className={`idx num e${set.effort || 0}`}>{i + 1}</span>
+            <span className="last num">{last ? <WR w={last.weight}>{last.reps}</WR> : 'None'}</span>
+            <span className="today num"><WR w={set.weight}>{set.reps}<span className="by"><Delta move={point.perSet[i]} /></span></WR></span>
+            <span className="delta num"><span className={`effort-word e-text${set.effort || 0}`}>{EFFORT_LABELS[set.effort || 0]}</span></span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // ---------- One exercise ----------
 
 function LiftCard({ item, index, open, live, progress, editing, onEditSet, onToggle, onLog, onNote, onMenu, noteOpen }) {

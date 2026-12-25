@@ -220,6 +220,9 @@ button.row:active { background: var(--raised); }
 .set-row .today .aim { font-weight: 500; color: var(--muted); }
 .set-row .today .aim .t-up, .set-row .today .aim .t-level { font-weight: 700; }
 .sets { padding: 0 8px 10px; }
+.sets.plain { padding: 0 0 8px; margin: 0 -8px; }
+.sets.plain .set-row { min-height: 44px; }
+.sets.plain .set-row.head { min-height: 26px; }
 .set-row { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 34px; align-items: center; min-height: 48px; padding: 0 8px; border-radius: 12px; }
 .set-row.head { min-height: 26px; font-size: 13px; color: var(--muted); }
 .set-row .today { font-size: 17px; font-weight: 700; }
