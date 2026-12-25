@@ -2,7 +2,7 @@
 // thing on top and never anything underneath it.
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const LEAVE_MS = 230;
+const LEAVE_MS = 280;
 
 export function useLayers(onOpen) {
   const [layers, setLayers] = useState([]);

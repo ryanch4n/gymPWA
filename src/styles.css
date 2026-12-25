@@ -138,9 +138,12 @@ button.row:active { background: var(--raised); }
 /* ---------- Layers ---------- */
 .layer { position: fixed; inset: 0; z-index: 10; }
 .layer > .page { animation: in-right .3s var(--ease); }
-.layer.up > .page { animation-name: in-up; }
+/* The live workout grows out of, and shrinks back into, the "in progress" banner above the tabs. */
+.layer.up > .page { --to-bar: inset(calc(100% - var(--tabs-h) - 68px) 12px calc(var(--tabs-h) + 8px) 12px round 16px); animation: from-bar .34s var(--ease); }
+.layer.up > .page::after { content: ''; position: absolute; inset: 0; z-index: 50; background: var(--primary); opacity: 0; pointer-events: none; animation: bar-untint .34s linear backwards; }
 .layer.leaving > .page { animation: out-right .24s ease-in forwards; }
-.layer.up.leaving > .page { animation-name: out-down; }
+.layer.up.leaving > .page { animation: to-bar .28s cubic-bezier(.4, 0, .2, 1) forwards; }
+.layer.up.leaving > .page::after { animation: bar-tint .28s linear forwards; }
 .scrim { position: absolute; inset: 0; background: var(--scrim); animation: fade .2s; }
 .layer.leaving .scrim { animation: fade .22s reverse forwards; }
 .sheet {
@@ -169,6 +172,10 @@ button.row:active { background: var(--raised); }
 
 @keyframes in-right { from { transform: translateX(100%); } }
 @keyframes out-right { to { transform: translateX(100%); } }
+@keyframes from-bar { from { clip-path: var(--to-bar); } to { clip-path: inset(0 0 0 0 round 0px); } }
+@keyframes to-bar { from { clip-path: inset(0 0 0 0 round 0px); } to { clip-path: var(--to-bar); } }
+@keyframes bar-tint { from, 45% { opacity: 0; } to { opacity: 1; } }
+@keyframes bar-untint { from { opacity: 1; } 35%, to { opacity: 0; } }
 @keyframes in-up { from { transform: translateY(100%); } }
 @keyframes out-down { to { transform: translateY(100%); } }
 @keyframes fade { from { opacity: 0; } }
