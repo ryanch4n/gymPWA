@@ -65,7 +65,9 @@ export function TodayPage() {
         </section>
       )}
 
-      <section className="section" style={{ marginTop: 8 }}>
+      <section className="section" style={{ marginTop: 8 }}><header><h2>This week</h2></header><Week today={today} /></section>
+
+      <section className="section">
         <header><h2>Workouts</h2></header>
         <ul className="list">
           {CATEGORIES.map(c => {
@@ -115,7 +117,6 @@ export function TodayPage() {
         </section>
       )}
 
-      <section className="section"><header><h2>This week</h2></header><Week today={today} /></section>
 
       {backupDue && (
         <section className="section">
